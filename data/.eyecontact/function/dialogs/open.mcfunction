@@ -22,12 +22,19 @@ data remove storage ect.ui input
 # ── 从 ect.settings 建立显示快照 ────────────────────────────────────────────
 execute store result storage ect.ui input.cur_global_max_distance int 1 run data get storage ect.settings global_max_distance
 
-# 桥接字段（next_key 技法的关键）：
-#   ⚠ 本行**必须**有 $ 前缀，否则 $(next_key) 不会被替换成字面量，
-#     桥接失效，对话框运行时仍会报 No variables in macro。
-#   外层展开后，这里的值变成字符串  $(max_distance) ，
-#   交给 settings.mcfunction 的 template 在运行时做第二次替换。
-$data modify storage ect.ui input.next_key set value '$(next_key)'
+# 桥接字段（next_key 技法）：
+#   目标：让 template 里的 $(next_key) 在对话框运行时被替换成
+#         真正的输入参数名，进而被 /dialog 解析为该输入控件的值。
+#
+#   链路：
+#     本行把 next_key 设为字符串  $(max_distance)
+#       → SNBT 里 next_key:"$(next_key)" 由**外层宏**替换为下一层的字面量
+#         → /dialog 把 $(max_distance) 解析为自己的输入参数
+#           → dynamic/run_command 得到实际滑块值
+#
+#   ⚠ 本行**必须带 $ 前缀**：它是宏行，供外层替换提供 next_key 的值。
+#     漏掉前缀则 next_key 取不到内容，模板里就没有可用变量。
+$data modify storage ect.ui input.next_key set value '$(max_distance)'
 
 # 后续设置项在此追加：
 # execute store result storage ect.ui input.cur_reverse     int 1 run data get storage ect.settings mono.reverse

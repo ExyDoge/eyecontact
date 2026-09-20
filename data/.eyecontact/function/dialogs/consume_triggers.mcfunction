@@ -23,10 +23,10 @@ data remove storage ect.ui output
 
 # ── 各 trigger → data ───────────────────────────────────────────────────────
 execute as @a if score @s ect.distance.trigger matches 1.. run execute store result storage ect.ui output.distance int 1 run scoreboard players get @s ect.distance.trigger
-execute as @a if score @s ect.start.trigger    matches 1.. run execute store result storage ect.ui output.start    int 1 run scoreboard players get @s ect.start.trigger
-execute as @a if score @s ect.mono.trigger     matches 1.. run execute store result storage ect.ui output.mono     int 1 run scoreboard players get @s ect.mono.trigger
-execute as @a if score @s ect.contact.trigger  matches 1.. run execute store result storage ect.ui output.contact  int 1 run scoreboard players get @s ect.contact.trigger
-execute as @a if score @s ect.entity.trigger   matches 1.. run execute store result storage ect.ui output.entity   int 1 run scoreboard players get @s ect.entity.trigger
+execute as @a if score @s ect.start.trigger matches 1.. run execute store result storage ect.ui output.start int 1 run scoreboard players get @s ect.start.trigger
+execute as @a if score @s ect.mono.trigger matches 1.. run execute store result storage ect.ui output.mono int 1 run scoreboard players get @s ect.mono.trigger
+execute as @a if score @s ect.contact.trigger matches 1.. run execute store result storage ect.ui output.contact int 1 run scoreboard players get @s ect.contact.trigger
+execute as @a if score @s ect.entity.trigger matches 1.. run execute store result storage ect.ui output.entity int 1 run scoreboard players get @s ect.entity.trigger
 
 # ── 分派处理 ────────────────────────────────────────────────────────────────
 execute if data storage ect.ui output.distance run function .eyecontact:dialogs/apply_distance with storage ect.ui output
