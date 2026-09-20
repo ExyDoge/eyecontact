@@ -1,36 +1,27 @@
+# ═══════════════════════════════════════════════════════════════════════════
+# eyecontact — 加载初始化
+# ═══════════════════════════════════════════════════════════════════════════
+
+# ── 计分板目标 ──────────────────────────────────────────────────────────────
 scoreboard objectives add ect.timer dummy
 scoreboard objectives add ect.contact dummy
 
+# 计分板转 trigger：玩家以自身权限触发，无需管理员授权
 scoreboard objectives add ect.settings.trigger trigger
 scoreboard objectives add ect.timer.trigger trigger
+
+# ── 对话 UI 的输入级 trigger（对话框按钮 / 滑块提交用）──────────────────────
 scoreboard objectives add ect.distance.trigger trigger
-#All triggers as below:
-# ect.distance.trigger：供对话 UI 的「最大距离」滑块使用（数值提供器）
-#                      建议范围 1–32（下界 1、上界 32）
+scoreboard objectives add ect.start.trigger trigger
+scoreboard objectives add ect.mono.trigger trigger
+scoreboard objectives add ect.contact.trigger trigger
+scoreboard objectives add ect.entity.trigger trigger
 
-# 1. ect.settings: toplayer (1,2) decides if the players can be looked at
-# 3. ect.settings: toitems (3,4) decides if the items can be looked at
-# 4. ect.settings: tomobs (5,6) decides if the mobs can be looked at
-# 5. ect.settings: tononmobs (7,8) decides if the non-mobs can be looked at
-# 5. ect.settings: playerto (9,10) decides if the players can look at smth
-# 7. ect.settings: itemsto (11,12) decides if the items can look at smth
-# 8. ect.settings: mobsto (13,14) decides if the mobs can look at smth
-# 9. ect.settings: nonmobsto (15,16) decides if the non-mobs can look at smth
+# NOTE 1: 上述 trigger 全部用 /trigger 由玩家触发，因此**不会**触发权限确认弹窗。
+#         若改用 /data merge 直接写 storage，则每次都会请求管理员授权。
+# NOTE 2: trigger 的 enable 是**一次性**的，消费后必须重新 enable（见 dialogs/consume_triggers）。
 
-# 11 ect.settings: shield (17,18) decides if the player who is holding shield can look or be looked at
-# 12 ect.settings: reverse (-1,-2) decides if the punishment will be applied in reverse
-
-# 13. ect.settings: crosstags (19,20) decides if the entities can eye-contact with different tags
-
-
-# 14. ect.settings: punish (21-) decides the punishment type, 21=tnt, 22=freeze1s, 23=damage,
-
-
-# 15. ect.timer.trigger decides the time the punishment will be applied
-
-
-
-#initialize the settings
+# ── 初始化设置 ──────────────────────────────────────────────────────────────
 execute unless data storage ect.settings init run data merge storage ect.settings \
     {mono:{\
         toplayer:1,\
@@ -45,6 +36,7 @@ execute unless data storage ect.settings init run data merge storage ect.setting
         punish:21,\
         reverse:0,\
         shield:1,\
+        crosstags:1,\
         key:'timer',\
         max_distance:32\
     },\
@@ -55,17 +47,22 @@ execute unless data storage ect.settings init run data merge storage ect.setting
         key:'contact',\
         max_distance:32\
     },\
-    \
     init:1,\
     global_max_distance:32\
     }
-    
+
 data merge storage ect.settings {start:false}
 
-# trigger 计分板必须逐个玩家 enable，玩家才能用自己的权限 /trigger
+# ── 为所有玩家启用 trigger ──────────────────────────────────────────────────
 scoreboard players enable @a ect.settings.trigger
 scoreboard players enable @a ect.timer.trigger
 scoreboard players enable @a ect.distance.trigger
+scoreboard players enable @a ect.start.trigger
+scoreboard players enable @a ect.mono.trigger
+scoreboard players enable @a ect.contact.trigger
+scoreboard players enable @a ect.entity.trigger
 
+# ── 加载提示 ────────────────────────────────────────────────────────────────
 tellraw @a "\u00a7a[ECT]已重新加载！\n\u00a7c[WARNING]数据包处于初期开发阶段，遇到任何bug，作者概不负责\n"
 tellraw @a [{text:"\u00a7a\u00a7n点击\u00a7c\u00a7l\u00a7n此处\u00a7r\u00a7a\u00a7n以开始游戏",click_event:{action:"run_command",command:"/data merge storage ect.settings {start:true}"}}]
+tellraw @a [{text:"\u00a7a\u00a7n或点击此处\u00a7r\u00a77打开设置界面",click_event:{action:"run_command",command:"/function .eyecontact:dialogs/settings"}}]
