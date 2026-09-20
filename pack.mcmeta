@@ -1,0 +1,10 @@
+{
+  "pack": {
+    "description": "A datapack that blows you up when you look at it. Powered by bookshelf. May requires Fabric API.",
+    "min_format": [
+      90,
+      1
+    ],
+    "max_format": 107
+  }
+}

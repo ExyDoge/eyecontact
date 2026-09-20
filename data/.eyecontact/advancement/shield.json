@@ -1,0 +1,14 @@
+{
+    "criteria": {
+        "ashield":{
+            "trigger": "using_item",
+            "conditions": {
+                "item": {
+                    "items": [
+                        "minecraft:shield"
+                    ]
+                }
+            }
+        }
+    }
+}

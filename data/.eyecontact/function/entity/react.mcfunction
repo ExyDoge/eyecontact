@@ -1,0 +1,2 @@
+execute if data storage ect.settings {mono:{reverse:0}} run function .eyecontact:entity/rfront with storage ect.settings mono
+execute if data storage ect.settings {mono:{reverse:1}} run function .eyecontact:entity/rreverse with storage ect.settings mono
