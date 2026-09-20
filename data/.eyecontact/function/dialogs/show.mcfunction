@@ -1,21 +1,22 @@
 # ═══════════════════════════════════════════════════════════════════════════
 # eyecontact — 显示设置对话框（动态构建）
 #
-# 为什么用宏而不是静态 data/<ns>/dialog/*.json：
-#   对话框要显示【当前设置值】（最大距离等），静态注册的 JSON 无法反映运行时
-#   状态。故用 /dialog show 的**内联 SNBT** 定义 + 宏替换动态注入当前值。
+# 为什么用宏 + /dialog show 内联定义，而不是静态 data/<ns>/dialog/*.json：
+#   对话框要显示【当前设置值】，静态注册的 JSON 无法反映运行时状态。
 #   来源：https://minecraft.wiki/w/Commands/dialog
-#         https://minecraft.wiki/w/Dialog（内联定义与输入控件格式）
+#         https://minecraft.wiki/w/Dialog（内联定义、输入控件、动作格式）
 #
-# 当前版本：仅「最大距离」滑块（第一版，先跑通机制）
-#   滑块类型 minecraft:number_range，start=1 end=32（下界 1、上界 32）
-#   提交时由 dynamic/run_command 执行 /trigger ect.distance.trigger set $(distance)
-#   —— 用 trigger 而非 /data，这样玩家**不需要管理员授权**即可提交。
-#   $(distance) 中的 distance 是该输入控件的 key。
+# ⚠⚠ 变量名不可撞车（第一版失败的根因）：
+#   外层宏注入用的变量名，与对话框 template 里引用的输入 key **不能同名**。
+#   否则外层替换会把 template 里的 $(key) 一并替换掉，
+#   导致对话框运行时报 "No variables in macro"。
+#   故：外层显示值一律用 cur_ 前缀；输入 key 用 max_distance。
 #
-# 调用：dialogs/open.mcfunction 以 as @s 传入打开者
-#   @s = 玩家
-#   $(distance) 由 with storage ect.settings ui 提供（当前最大距离）
+#   ✔ body/initial 里用 $(cur_max_distance)  → 由 with storage ect.ui display 注入
+#   ✔ template 里用 $(max_distance)          → 由对话框的输入控件在运行时提供
+#
+# 调用：dialogs/open.mcfunction
+#   function .eyecontact:dialogs/show with storage ect.ui display
 # ═══════════════════════════════════════════════════════════════════════════
 
-$dialog show @s {type:"minecraft:notice",title:"\u00a7a\u00a7lEyeContact \u00a7r\u00a77设置",body:[{type:"minecraft:plain_message",contents:"\u00a77最大距离\u00a7f: \u00a7e$(distance) \u00a78(1-32) \u00a77格"}],inputs:[{type:"minecraft:number_range",key:"distance",label:"\u00a7f最大距离",start:1.0,end:32.0,step:1.0,initial:$(distance)}],action:{label:"\u00a7a\u00a7l应用",action:{type:"dynamic/run_command",template:"/trigger ect.distance.trigger set $(distance)"}}}
+$dialog show @s {type:"minecraft:notice",title:"\u00a7a\u00a7lEyeContact \u00a7r\u00a77设置",body:[{type:"minecraft:plain_message",contents:"\u00a77最大距离\u00a7f: \u00a7e$(cur_max_distance) \u00a78(1-32) \u00a77格"}],inputs:[{type:"minecraft:number_range",key:"max_distance",label:"\u00a7f最大距离",start:1.0,end:32.0,step:1.0,initial:$(cur_max_distance)}],action:{label:"\u00a7a\u00a7l应用",action:{type:"dynamic/run_command",template:"/trigger ect.distance.trigger set $(max_distance)"}}}
