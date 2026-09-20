@@ -6,12 +6,12 @@
 #   ect.ui.input     显示层：本文件从 ect.settings 快照，供对话框宏读取
 #   ect.ui.output    输出层：对话框提交的值由 consume_triggers 写入，再回写 ect.settings
 #
-# 为什么要快照而不是直接读 ect.settings：
-#   宏参数只能是一整棵复合标签，而对话框里需要多个动态值（当前距离、当前反向、
-#   当前跨标签……）。把需要的字段挑进 ect.ui.input 再一次性 with，最省事。
-#
-# 为什么快照键用 cur_ 前缀：
-#   与本文件、settings.mcfunction 的宏变量名严格对应，避免与 inputs 的 key 撞车。
+# ⚠ 桥接行**不是宏行，不加 $ 前缀**：
+#   本文件的 next_key 想要一个**固定**的参数名 $(max_distance)，
+#   它是字面量，不需要按上下文变化，因此直接写死即可。
+#   若误加 $ 前缀，宏解析器会把它当宏模板处理 → 整个文件无法解析
+#   → 文件内所有命令都不执行（表现为快照不刷新、宏变量不解析）。
+#   仅当希望 next_key 随上下文动态变化时，才需要 $ 前缀。
 #
 # 调用：/function .eyecontact:dialogs/settings
 # ═══════════════════════════════════════════════════════════════════════════
@@ -22,21 +22,16 @@ data remove storage ect.ui input
 # ── 从 ect.settings 建立显示快照 ────────────────────────────────────────────
 execute store result storage ect.ui input.cur_global_max_distance int 1 run data get storage ect.settings global_max_distance
 
-# 桥接字段（next_key 技法）：
-#   目标：让 template 里的 $(next_key) 在对话框运行时被替换成
-#         真正的输入参数名，进而被 /dialog 解析为该输入控件的值。
-#
-#   链路：
-#     本行把 next_key 设为字符串  $(max_distance)
-#       → SNBT 里 next_key:"$(next_key)" 由**外层宏**替换为下一层的字面量
-#         → /dialog 把 $(max_distance) 解析为自己的输入参数
-#           → dynamic/run_command 得到实际滑块值
-#
-#   ⚠ 本行**必须带 $ 前缀**：它是宏行，供外层替换提供 next_key 的值。
-#     漏掉前缀则 next_key 取不到内容，模板里就没有可用变量。
-$data modify storage ect.ui input.next_key set value '$(max_distance)'
+# ── 桥接字段（next_key 技法）────────────────────────────────────────────────
+# 链路：
+#   ect.ui.input.next_key = "$(max_distance)"          ← 本行（普通命令，无 $）
+#     → settings.mcfunction 的 SNBT: next_key:"$(next_key)"  由外层宏取值
+#       → template 里的 $(next_key) 被替换成 $(max_distance)
+#         → /dialog 运行时把 $(max_distance) 解析为输入控件的值
+#           → dynamic/run_command 拿到实际滑块值
+data modify storage ect.ui input.next_key set value '$(max_distance)'
 
-# 后续设置项在此追加：
+# 后续设置项在此追加（同样写入 cur_* 供对话框显示）：
 # execute store result storage ect.ui input.cur_reverse     int 1 run data get storage ect.settings mono.reverse
 # execute store result storage ect.ui input.cur_crosstags   int 1 run data get storage ect.settings mono.crosstags
 # execute store result storage ect.ui input.cur_timer       int 1 run data get storage ect.settings mono.timer

@@ -10,12 +10,15 @@ scoreboard objectives add ect.contact dummy
 scoreboard objectives add ect.settings.trigger trigger
 scoreboard objectives add ect.timer.trigger trigger
 
-# ── 对话 UI 的输入级 trigger（对话框按钮 / 滑块提交用）──────────────────────
+# ── 对话 UI 的输入级 trigger ────────────────────────────────────────────────
+# 计分板设计：用**状态码分流**，而非每个对话框各占一个 trigger。
+#   ect.ui.trigger  对话导航：1=开始游戏 2=单次注视 3=对视 4=实体类型
+#   ect.distance.trigger  数值输入：最大视线距离
+# 新增对话框只需追加状态码，无需新增计分板目标。
+scoreboard objectives add ect.ui.trigger trigger
 scoreboard objectives add ect.distance.trigger trigger
-scoreboard objectives add ect.start.trigger trigger
-scoreboard objectives add ect.mono.trigger trigger
-scoreboard objectives add ect.contact.trigger trigger
-scoreboard objectives add ect.entity.trigger trigger
+scoreboard objectives add ect.settings.trigger trigger
+scoreboard objectives add ect.timer.trigger trigger
 
 # NOTE 1: 上述 trigger 全部用 /trigger 由玩家触发，因此**不会**触发权限确认弹窗。
 #         若改用 /data merge 直接写 storage，则每次都会请求管理员授权。
@@ -57,10 +60,7 @@ data merge storage ect.settings {start:false}
 scoreboard players enable @a ect.settings.trigger
 scoreboard players enable @a ect.timer.trigger
 scoreboard players enable @a ect.distance.trigger
-scoreboard players enable @a ect.start.trigger
-scoreboard players enable @a ect.mono.trigger
-scoreboard players enable @a ect.contact.trigger
-scoreboard players enable @a ect.entity.trigger
+scoreboard players enable @a ect.ui.trigger
 
 # ── 加载提示 ────────────────────────────────────────────────────────────────
 tellraw @a "\u00a7a[ECT]已重新加载！\n\u00a7c[WARNING]数据包处于初期开发阶段，遇到任何bug，作者概不负责\n"
