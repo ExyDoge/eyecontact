@@ -65,4 +65,4 @@ scoreboard players enable @a ect.ui.trigger
 # ── 加载提示 ────────────────────────────────────────────────────────────────
 tellraw @a "\u00a7a[ECT]已重新加载！\n\u00a7c[WARNING]数据包处于初期开发阶段，遇到任何bug，作者概不负责\n"
 tellraw @a [{text:"\u00a7a\u00a7n点击\u00a7c\u00a7l\u00a7n此处\u00a7r\u00a7a\u00a7n以开始游戏",click_event:{action:"run_command",command:"/data merge storage ect.settings {start:true}"}}]
-tellraw @a [{text:"\u00a7a\u00a7n或点击此处\u00a7r\u00a77打开设置界面",click_event:{action:"run_command",command:"/function .eyecontact:dialogs/settings"}}]
+tellraw @a [{text:"§a§n或点击此处§r§7打开设置界面",click_event:{action:"run_command",command:"/function .eyecontact:dialogs/open"}}]
