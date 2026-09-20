@@ -1,0 +1,1 @@
+damage @s 15 arrow by @n[tag=look]

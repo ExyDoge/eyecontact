@@ -1,0 +1,1 @@
+summon creeper ~ ~ ~ {Fuse:0,ExplosionRadius:2,ignited:1b,CustomName:"眼神互动の社恐"}
