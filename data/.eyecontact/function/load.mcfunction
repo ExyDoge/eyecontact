@@ -3,8 +3,10 @@ scoreboard objectives add ect.contact dummy
 
 scoreboard objectives add ect.settings.trigger trigger
 scoreboard objectives add ect.timer.trigger trigger
-#scoreboard objectives add ect.distance.trigger trigger
+scoreboard objectives add ect.distance.trigger trigger
 #All triggers as below:
+# ect.distance.trigger：供对话 UI 的「最大距离」滑块使用（数值提供器）
+#                      建议范围 1–32（下界 1、上界 32）
 
 # 1. ect.settings: toplayer (1,2) decides if the players can be looked at
 # 3. ect.settings: toitems (3,4) decides if the items can be looked at
@@ -59,6 +61,11 @@ execute unless data storage ect.settings init run data merge storage ect.setting
     }
     
 data merge storage ect.settings {start:false}
+
+# trigger 计分板必须逐个玩家 enable，玩家才能用自己的权限 /trigger
+scoreboard players enable @a ect.settings.trigger
+scoreboard players enable @a ect.timer.trigger
+scoreboard players enable @a ect.distance.trigger
 
 tellraw @a "\u00a7a[ECT]已重新加载！\n\u00a7c[WARNING]数据包处于初期开发阶段，遇到任何bug，作者概不负责\n"
 tellraw @a [{text:"\u00a7a\u00a7n点击\u00a7c\u00a7l\u00a7n此处\u00a7r\u00a7a\u00a7n以开始游戏",click_event:{action:"run_command",command:"/data merge storage ect.settings {start:true}"}}]

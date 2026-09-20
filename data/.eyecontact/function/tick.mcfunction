@@ -17,6 +17,11 @@
 #       都必须先确认执行位置已通过 at / positioned 设定正确。
 # ═══════════════════════════════════════════════════════════════════════════
 
+# ── 对话 UI 触发器消费（置于 start 闸门之前）────────────────────────────────
+# 设置界面应在效果未启动时也能使用，故不受 {start:false} 影响。
+# 参考 dialogs/consume_triggers.mcfunction 中的顺序说明。
+function .eyecontact:dialogs/consume_triggers
+
 execute if data storage ect.settings {start:false} run return 0
 
 # ⚠ at @s 必需：把执行位置移到每个玩家，使 distance 相对玩家计算
