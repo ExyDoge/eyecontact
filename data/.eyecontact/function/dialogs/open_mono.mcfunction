@@ -28,6 +28,9 @@
 data remove storage ect.ui input
 
 # ── 显示快照（全部取自 ect.settings.mono）───────────────────────────────────
+# ⚠️ 每个 cur_* 都必须被 mono_settings.mcfunction 的模板真正用到：
+#    宏行要求"模板里出现的每个 $(KEY) 都传得进来"，而多余的 cur_* 虽不报错，
+#    却会让"哪个字段有人用"变得难查。当前用到的是 cur_timer / cur_punish。
 execute store result storage ect.ui input.cur_timer int 1 run data get storage ect.settings mono.timer
 execute store result storage ect.ui input.cur_punish int 1 run data get storage ect.settings mono.punish
 
