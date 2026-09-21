@@ -14,9 +14,10 @@ scoreboard objectives add ect.timer.trigger trigger
 # 计分板设计：用**状态码分流**，而非每个对话框各占一个 trigger。
 #   ect.ui.trigger  对话导航：1=开始/暂停 2=单次注视 3=对视 4=实体类型
 #                            5=返回总设置 6=关闭界面
-#   ect.distance.trigger  数值输入：最大视线距离
-#   ect.distance          **显示级**：假玩家 #ect_distance 保存滑块当前值，
+#   ect.distance.trigger  数值输入：最大视线距离（只由「应用距离」按钮写）
+#   ect.distance          **显示级**：假玩家 #ect_distance 保存"已提交"的滑块值，
 #                         供 open 写入对话框的 initial。
+#                         ⚠️ 不是滑块当前位置 —— 滑块只在点按钮时才回传。
 # 新增对话框只需追加状态码，无需新增 trigger 目标。
 scoreboard objectives add ect.ui.trigger trigger
 scoreboard objectives add ect.distance.trigger trigger

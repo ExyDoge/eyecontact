@@ -1,22 +1,16 @@
 # ═══════════════════════════════════════════════════════════════════════════
-# eyecontact — 开始 / 暂停游戏（先应用距离，再切换状态）
+# eyecontact — 开始 / 暂停游戏
 #
 # 由 consume_triggers.mcfunction 在 ect.ui.trigger == 1 时调用。
 #
-# ── 数据来源 ────────────────────────────────────────────────────────────────
-#   ect.settings      真实配置
-#   ect.ui distance   本 tick 由「开始/暂停」按钮的 dynamic template 写入的距离
-#
-# ── 为什么走 dynamic/run_command ────────────────────────────────────────────
-#   原「开始游戏」是 command:"run_command"，**无法把滑块的值带回来**。
-#   改成 dynamic + 宏桥接后，点开始/暂停时顺手把距离也应用了，
-#   于是独立的「应用距离」按钮可以取消；「关闭」同理也应用距离。
-#
-# ── 为什么不用 pending 中间存储 ─────────────────────────────────────────────
-#   曾设计 ect.ui.pending 承接滑块值，但那是**跨 tick 的状态**：
-#   若某次点击的收尾没跑到，残留值会在下一次打开界面时被误用。
-#   现在改成"点击那一刻由 /dialog 把值直接写进 ect.ui distance"，
-#   消费完立即清掉 count，不再有跨 tick 的中间态。
+# ── 本文件为什么不再应用距离（2026-09-21 回撤）──────────────────────────────
+#   曾想把「开始/暂停」做成 dynamic/run_command，顺手把滑块值也应用掉，
+#   从而取消「应用距离」按钮。实测不成立：
+#     · 一个 dynamic 动作只能带一条命令（多行会被客户端拆成聊天并弹确认框）；
+#     · 用 `/` 拼成同一行也不行（斜杠处会被当成分隔，检测不到）；
+#     · 主菜单必须保持 static（打开菜单时没有可用的输入控件值，
+#       static 里赌"空宏参数解析为空串"失败就整个界面不显示）。
+#   → 距离改回只由「应用距离」按钮落盘，本文件只做状态取反。
 #
 # ── 取反为什么用"先真后假"两条互补条件 ──────────────────────────────────────
 #   `execute if` 逐条求值：第二条会看到第一条刚落下的新值。
@@ -24,10 +18,6 @@
 #   若顺序颠倒，刚置为 true 的值会被第二条立刻改回 false。
 # ═══════════════════════════════════════════════════════════════════════════
 
-# ① 应用距离（消费本 tick 的滑块值）
-execute if data storage ect.ui distance run function .eyecontact:dialogs/apply_distance with storage ect.ui distance
-execute if data storage ect.ui distance run data remove storage ect.ui distance
-
-# ② 切换 start —— 当前为 true → 置 false（必须写在前面）
+# 切换 start —— 当前为 true → 置 false（必须写在前面）
 execute if data storage ect.settings {start:true} run data merge storage ect.settings {start:false}
 execute if data storage ect.settings {start:false} run data merge storage ect.settings {start:true}

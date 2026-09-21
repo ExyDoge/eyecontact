@@ -1,10 +1,9 @@
 # ═══════════════════════════════════════════════════════════════════════════
 # eyecontact — 应用「最大视线距离」
 #
-# 调用方（一律以 storage + 路径投递参数表）：
-#   open / route_toggle / route_close：
+# 调用方（一处）：
+#   consume_triggers.mcfunction（读到 ect.distance.trigger 有效时）：
 #       function .eyecontact:dialogs/apply_distance with storage ect.ui distance
-#   （滑块值由 dynamic/run_command 在**点击那一刻**按 template 参数回写）
 #
 # ── 关键：投递路径必须落到**含 count 的复合标签**上 ─────────────────────────
 #   `with storage <源> <路径>` 把该路径下的值当参数表用；
@@ -23,8 +22,8 @@
 #        https://minecraft.wiki/w/Number_provider
 #
 # ── 成功后才回写滑块显示值 ──────────────────────────────────────────────────
-#   末尾用 execute store success + return 1 做守卫：真的写进配置了才同步
-#   计分板，避免"写入失败却把显示值改掉"这种显示与配置不一致的情况。
+#   末尾用 `return 1`；计分板 #ect_distance 的同步见 load / open。
+#   ⚠️ 该计分板是"上次提交过的值"，不是滑块当前位置（滑块不回传）。
 # ═══════════════════════════════════════════════════════════════════════════
 
 # 分值写入两个模式的距离字段，并同步到接口字段
