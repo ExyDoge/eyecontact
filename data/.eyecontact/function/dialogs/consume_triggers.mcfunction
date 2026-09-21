@@ -8,12 +8,17 @@
 #   本 tick 尚未读取的数据，等价于永久丢数据。
 #
 # ── 计分板设计：状态码分流 ──────────────────────────────────────────────────
-#   ect.ui.trigger        导航状态码
+#   ect.ui.trigger        导航 / 提交状态码（见下表）
 #   ect.distance.trigger  数值输入：最大视线距离（只由「应用距离」按钮写）
 #
-#     1 = 开始 / 暂停     2 = 单次注视   3 = 对视   4 = 实体类型
-#     5 = **返回总设置**（子菜单的「返回」用）
-#     6 = **关闭界面**（主菜单框尾的「关闭」用）
+#     1 = 开始 / 暂停          2 = 打开单次注视   3 = 打开对视   4 = 打开实体类型
+#     5 = **返回总设置**       6 = **关闭界面**
+#     7 = **提交单次注视的值** 8 = **提交对视的值** 9 = **提交实体类型的值**
+#
+#   ⚠️ 7/8/9 与 2/3/4 分开是有意的：
+#     打开子菜单（2）不该顺手把界面里的值落盘，只有**点应用**（7）才落盘。
+#     落盘后统一再调一次对应的 open_* 刷新界面 —— 既给玩家"生效了"的反馈，
+#     也让控件重新对齐真实配置。
 #
 #   ⚠️ 为什么导航**全部**走 trigger 而不用 /dialog：
 #     /dialog 权限等级 = 2，放在动作按钮里会触发**二次确认**；
@@ -29,8 +34,7 @@
 #     · 一个 dynamic 动作只能带一条命令（多行会被拆成聊天并弹确认框，
 #       同行用 `/` 拼接也不被识别）；
 #     · 主菜单必须保持 static（打开菜单时没有输入控件的值可用）。
-#   → 距离仍只由「应用距离」一个 dynamic 按钮写 ect.distance.trigger，
-#     本文件读到就落盘；其它按钮完全不碰距离。
+#   → 距离仍只由「应用距离」一个 dynamic 按钮写 ect.distance.trigger。
 #
 # ── execute 语法要点（曾在这里连错三次）─────────────────────────────────────
 #   ① if data 的语法是：  (if|unless) data <block|entity|storage> <source> <path>
@@ -47,7 +51,7 @@
 #      参考：https://minecraft.wiki/w/Commands/function
 # ═══════════════════════════════════════════════════════════════════════════
 
-# ── ① 距离滑块 → 待用值（供「应用距离」按钮取用）────────────────────────────
+# ── ① 距离滑块 → 落盘 ───────────────────────────────────────────────────────
 # 「应用距离」是 dynamic 按钮，template 里写的就是
 #   /trigger ect.distance.trigger set $(max_distance)
 # 于是分值直接落在计分板上，本文件读出来应用即可。
@@ -56,7 +60,37 @@ execute if data storage ect.ui distance run function .eyecontact:dialogs/apply_d
 data remove storage ect.ui distance
 scoreboard players set @a ect.distance.trigger 0
 
-# ── ② 导航状态码：按分值直接分派 ────────────────────────────────────────────
+# ── ② 子菜单的输入值：从专用 trigger 读回 ect.ui input ──────────────────────
+# 子菜单的 dynamic 按钮把值写在**计分板**上（template 形如
+#   /trigger ect.timer.trigger set $(next_timer)），本文件负责搬进快照。
+#
+# ⚠️ 为什么不让 /dialog 直接把值写进 storage：
+#   输入值"会自动存进 storage"这件事没有实测依据，不敢赌；
+#   而 `/trigger … set <数字>` 这条路在主菜单「应用距离」上**已实测可行**。
+#
+# ⚠️ 字段名约定：存储路径末段 == 控件 key == 目标键名，三者必须同名。
+#   如 key:"timer" → ect.ui.input.timer → mono.timer。新增控件时照此对齐。
+execute as @a if score @s ect.timer.trigger matches 1.. run execute store result storage ect.ui input.timer int 1 run scoreboard players get @s ect.timer.trigger
+execute as @a if score @s ect.settings.trigger matches 1.. run execute store result storage ect.ui input.punish int 1 run scoreboard players get @s ect.settings.trigger
+scoreboard players set @a ect.timer.trigger 0
+scoreboard players set @a ect.settings.trigger 0
+
+# ── ③ 子菜单提交（7/8/9）：落盘 + 重开该界面 ────────────────────────────────
+# 先 apply_* 落盘，再 open_* 重开。
+#   ⚠️ 顺序不能反：open_* 开头会 data remove storage ect.ui input 重建快照，
+#      先重开就把刚提交的值冲掉了。
+#   ⚠️ 同一个控件 key 在不同模式下含义不同：状态码 7（单次注视）读 input.timer
+#      写入 mono.timer；状态码 8（对视）读**同一个** input.timer 写入
+#      contact.timer。**模式由状态码决定，不由字段名决定** ——
+#      所以两边的控件 key 可以同名（timer / punish），少一层名字翻译。
+execute as @a if score @s ect.ui.trigger matches 7 run function .eyecontact:dialogs/apply_mono with storage ect.ui input
+execute as @a if score @s ect.ui.trigger matches 7 run function .eyecontact:dialogs/open_mono
+execute as @a if score @s ect.ui.trigger matches 8 run function .eyecontact:dialogs/apply_contact with storage ect.ui input
+execute as @a if score @s ect.ui.trigger matches 8 run function .eyecontact:dialogs/open_contact
+execute as @a if score @s ect.ui.trigger matches 9 run function .eyecontact:dialogs/apply_entity with storage ect.ui input
+execute as @a if score @s ect.ui.trigger matches 9 run function .eyecontact:dialogs/open_entity
+
+# ── ④ 导航状态码：按分值直接分派 ────────────────────────────────────────────
 execute as @a if score @s ect.ui.trigger matches 1 run function .eyecontact:dialogs/route_toggle
 execute as @a if score @s ect.ui.trigger matches 2 run function .eyecontact:dialogs/open_mono
 execute as @a if score @s ect.ui.trigger matches 3 run function .eyecontact:dialogs/open_contact
@@ -64,13 +98,15 @@ execute as @a if score @s ect.ui.trigger matches 4 run function .eyecontact:dial
 execute as @a if score @s ect.ui.trigger matches 5 run function .eyecontact:dialogs/open
 execute as @a if score @s ect.ui.trigger matches 6 run function .eyecontact:dialogs/route_close
 
-# ── ③ 开始 / 暂停后刷新界面 ─────────────────────────────────────────────────
+# ── ⑤ 开始 / 暂停后刷新界面 ─────────────────────────────────────────────────
 # 重新走 open：按钮文字跟随新的 start 状态，
 # 滑块 initial 也重新对齐计分板（open 会去读 #ect_distance）。
 execute as @a if score @s ect.ui.trigger matches 1 run function .eyecontact:dialogs/open
 
 scoreboard players set @a ect.ui.trigger 0
 
-# ── ④ 重新启用（一次性，必须每次补）────────────────────────────────────────
+# ── ⑥ 重新启用（一次性，必须每次补）────────────────────────────────────────
 scoreboard players enable @a ect.distance.trigger
+scoreboard players enable @a ect.timer.trigger
+scoreboard players enable @a ect.settings.trigger
 scoreboard players enable @a ect.ui.trigger

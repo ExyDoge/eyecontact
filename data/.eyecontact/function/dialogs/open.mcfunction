@@ -37,7 +37,7 @@ execute store result storage ect.ui input.cur_global_max_distance int 1 run scor
 
 # ── 开始/暂停按钮的文字（随全局 start 状态切换）─────────────────────────────
 #   全局只有一个 start 开关，因此界面文字对所有玩家都是同一份状态。
-execute if data storage ect.settings {start:true}  run data modify storage ect.ui input.btn_label set value '§c§l暂停游戏'
+execute if data storage ect.settings {start:true} run data modify storage ect.ui input.btn_label set value '§c§l暂停游戏'
 execute if data storage ect.settings {start:false} run data modify storage ect.ui input.btn_label set value '§a§l开始游戏'
 
 # ── 桥接字段（next_key 技法）────────────────────────────────────────────────

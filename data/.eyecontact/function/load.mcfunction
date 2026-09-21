@@ -12,13 +12,23 @@ scoreboard objectives add ect.timer.trigger trigger
 
 # ── 对话 UI 的输入 / 显示级计分板 ───────────────────────────────────────────
 # 计分板设计：用**状态码分流**，而非每个对话框各占一个 trigger。
-#   ect.ui.trigger  对话导航：1=开始/暂停 2=单次注视 3=对视 4=实体类型
-#                            5=返回总设置 6=关闭界面
+#   ect.ui.trigger  对话导航与提交：
+#                     1=开始/暂停 2=单次注视 3=对视 4=实体类型
+#                     5=返回总设置 6=关闭界面
+#                     7=提交单次注视 8=提交对视 9=提交实体类型
 #   ect.distance.trigger  数值输入：最大视线距离（只由「应用距离」按钮写）
+#   ect.timer.trigger / ect.settings.trigger
+#                         子菜单的**值搬运通道**：子对话框的 dynamic 按钮把
+#                         控件值 `/trigger … set $(next_x)` 写在这些目标上，
+#                         由 consume_triggers 读出来搬进 ect.ui.input。
 #   ect.distance          **显示级**：假玩家 #ect_distance 保存"已提交"的滑块值，
 #                         供 open 写入对话框的 initial。
 #                         ⚠️ 不是滑块当前位置 —— 滑块只在点按钮时才回传。
-# 新增对话框只需追加状态码，无需新增 trigger 目标。
+#   新增对话框只需追加状态码，无需新增 trigger 目标。
+# ⚠️ 命名约定（新增子菜单控件时务必遵守）：
+#    控件 key == ect.ui.input.<字段名> == ect.settings.<mode>.<目标键名>，三者同名。
+#    如 key:"timer" → input.timer → mono.timer。
+#    名字对不上时界面能点但改了不生效，且不会有任何报错。
 scoreboard objectives add ect.ui.trigger trigger
 scoreboard objectives add ect.distance.trigger trigger
 scoreboard objectives add ect.distance dummy
