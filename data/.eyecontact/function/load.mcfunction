@@ -10,19 +10,23 @@ scoreboard objectives add ect.contact dummy
 scoreboard objectives add ect.settings.trigger trigger
 scoreboard objectives add ect.timer.trigger trigger
 
-# ── 对话 UI 的输入级 trigger ────────────────────────────────────────────────
+# ── 对话 UI 的输入 / 显示级计分板 ───────────────────────────────────────────
 # 计分板设计：用**状态码分流**，而非每个对话框各占一个 trigger。
-#   ect.ui.trigger  对话导航：1=开始游戏 2=单次注视 3=对视 4=实体类型
+#   ect.ui.trigger  对话导航：1=开始/暂停 2=单次注视 3=对视 4=实体类型
+#                            5=返回总设置 6=关闭界面
 #   ect.distance.trigger  数值输入：最大视线距离
-# 新增对话框只需追加状态码，无需新增计分板目标。
+#   ect.distance          **显示级**：假玩家 #ect_distance 保存滑块当前值，
+#                         供 open 写入对话框的 initial。
+# 新增对话框只需追加状态码，无需新增 trigger 目标。
 scoreboard objectives add ect.ui.trigger trigger
 scoreboard objectives add ect.distance.trigger trigger
-scoreboard objectives add ect.settings.trigger trigger
-scoreboard objectives add ect.timer.trigger trigger
+scoreboard objectives add ect.distance dummy
 
 # NOTE 1: 上述 trigger 全部用 /trigger 由玩家触发，因此**不会**触发权限确认弹窗。
 #         若改用 /data merge 直接写 storage，则每次都会请求管理员授权。
 # NOTE 2: trigger 的 enable 是**一次性**的，消费后必须重新 enable（见 dialogs/consume_triggers）。
+# NOTE 3: scoreboard objectives add 对已存在的目标会失败，这正是 load 想要的
+#         （重复 reload 不会重置数值，也不会报错中断后续命令）。
 
 # ── 初始化设置 ──────────────────────────────────────────────────────────────
 execute unless data storage ect.settings init run data merge storage ect.settings \
@@ -56,6 +60,9 @@ execute unless data storage ect.settings init run data merge storage ect.setting
 
 data merge storage ect.settings {start:false}
 
+# 滑块显示值初始化：与真实配置一致，避免首开界面时 initial 缺值导致宏解析失败
+execute store result score #ect_distance ect.distance run data get storage ect.settings global_max_distance
+
 # ── 为所有玩家启用 trigger ──────────────────────────────────────────────────
 scoreboard players enable @a ect.settings.trigger
 scoreboard players enable @a ect.timer.trigger
@@ -63,6 +70,6 @@ scoreboard players enable @a ect.distance.trigger
 scoreboard players enable @a ect.ui.trigger
 
 # ── 加载提示 ────────────────────────────────────────────────────────────────
-tellraw @a "\u00a7a[ECT]已重新加载！\n\u00a7c[WARNING]数据包处于初期开发阶段，遇到任何bug，作者概不负责\n"
-tellraw @a [{text:"\u00a7a\u00a7n点击\u00a7c\u00a7l\u00a7n此处\u00a7r\u00a7a\u00a7n以开始游戏",click_event:{action:"run_command",command:"/data merge storage ect.settings {start:true}"}}]
-tellraw @a [{text:"§a§n或点击此处§r§7打开设置界面",click_event:{action:"run_command",command:"/function .eyecontact:dialogs/open"}}]
+# 只保留「打开设置界面」一个入口：开始/暂停已并入该界面，不再需要单独的点击文本。
+tellraw @a "\u00a7a[ECT]已重新加载！"
+tellraw @a [{text:"§a§n点击此处§r§7打开设置界面",click_event:{action:"run_command",command:"/function .eyecontact:dialogs/open"}}]

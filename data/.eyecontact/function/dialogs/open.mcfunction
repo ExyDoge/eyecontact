@@ -1,34 +1,53 @@
 # ═══════════════════════════════════════════════════════════════════════════
-# eyecontact — 设置界面入口（快照 → 投递）
+# eyecontact — 设置界面入口（快照 → 投递 → 显示）
 #
 # 存储分层：
 #   ect.settings     真实配置（实际执行效果用）
 #   ect.ui.input     显示层：本文件从 ect.settings 快照，供对话框宏读取
-#   ect.ui.output    输出层：对话框提交的值由 consume_triggers 写入，再回写 ect.settings
+#                    （对话框提交的值立即写成配置，不再另设输出层）
 #
-# ⚠ 桥接行**不是宏行，不加 $ 前缀**：
-#   本文件的 next_key 想要一个**固定**的参数名 $(max_distance)，
-#   它是字面量，不需要按上下文变化，因此直接写死即可。
-#   若误加 $ 前缀，宏解析器会把它当宏模板处理 → 整个文件无法解析
+# ── 调用时机（三种，行为一致）───────────────────────────────────────────────
+#   ① 加载时的可点击文本（状态码 5）
+#   ② 开始/暂停后刷新（状态码 1 由 consume_triggers 追加调用）
+#   ③ 子菜单「返回」（状态码 5）
+#   三者都走本文件，因此「开始/暂停」按钮文字与距离滑块**总是**与当前状态同步。
+#   ⚠️ 本文件**不**应用距离：应用只发生在 route_toggle / route_close 里，
+#      否则状态码 1 会应用两次（route_toggle 一次、这里又一次）。
+#
+# ── ⚠ 桥接行不是宏行，不加 $ 前缀 ────────────────────────────────────────────
+#   本文件的 next_key 落成字面量 '$(max_distance)'，
+#   它是**给 /dialog 用的参数名，不是本文件的宏**，故不能加 $。
+#   若误加 $ 前缀，宏解析器会把它当宏模板 → 整个文件无法解析
 #   → 文件内所有命令都不执行（表现为快照不刷新、宏变量不解析）。
 #   仅当希望 next_key 随上下文动态变化时，才需要 $ 前缀。
 #
-# 调用：/function .eyecontact:dialogs/settings
+# ── 滑块显示值走计分板，不走 storage ───────────────────────────────────────
+#   ect.distance UI 目标上的 #ect_distance 保存当前值，
+#   由 load 初始化、由 dialogs/apply_distance 在每次应用后同步。
+#   于是**按 ESC 退出 = 不保存任何设置**：ESC 不写任何 trigger，
+#   本文件也不会去应用滑块值，下次打开时按计分板显示原值。
 # ═══════════════════════════════════════════════════════════════════════════
 
 # 清除旧快照，避免残留字段干扰宏替换
 data remove storage ect.ui input
 
 # ── 从 ect.settings 建立显示快照 ────────────────────────────────────────────
-execute store result storage ect.ui input.cur_global_max_distance int 1 run data get storage ect.settings global_max_distance
+# 计分板 ect.distance 上的 #ect_distance 即滑块显示值（load 里已初始化）
+execute store result storage ect.ui input.cur_global_max_distance int 1 run scoreboard players get #ect_distance ect.distance
+
+# ── 开始/暂停按钮的文字（随全局 start 状态切换）─────────────────────────────
+#   全局只有一个 start 开关，因此界面文字对所有玩家都是同一份状态。
+execute if data storage ect.settings {start:true}  run data modify storage ect.ui input.btn_label set value '§c§l暂停游戏'
+execute if data storage ect.settings {start:false} run data modify storage ect.ui input.btn_label set value '§a§l开始游戏'
 
 # ── 桥接字段（next_key 技法）────────────────────────────────────────────────
 # 链路：
 #   ect.ui.input.next_key = "$(max_distance)"          ← 本行（普通命令，无 $）
 #     → settings.mcfunction 的 SNBT: next_key:"$(next_key)"  由外层宏取值
 #       → template 里的 $(next_key) 被替换成 $(max_distance)
-#         → /dialog 运行时把 $(max_distance) 解析为输入控件的值
-#           → dynamic/run_command 拿到实际滑块值
+#         → /dialog 运行时把 $(max_distance) 解析为滑块的值
+#           → dynamic/run_command 拿到玩家**点击那一刻**的实际距离
+#   ⚠ 桥接行删掉 → /dialog 报 "No variables in macro"；本行必须保留。
 data modify storage ect.ui input.next_key set value '$(max_distance)'
 
 # 后续设置项在此追加（同样写入 cur_* 供对话框显示）：
