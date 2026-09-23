@@ -123,13 +123,15 @@ execute as @a if score @s ect.settings.trigger matches 21..23 run execute store 
 scoreboard players set @a ect.timer.trigger -1
 execute as @a if score @s ect.settings.trigger matches 1.. run scoreboard players set @s ect.settings.trigger 0
 
-# ── 3. Sync ect.ui into ect.settings only when the sub-menu is LEFT ─────────────────────────
+# ── 3. Sync ect.ui into ect.settings (dispatched by the current layer) ──────────────────────
 # Clarified by in-game testing (IMPORTANT: the earlier understanding was wrong):
-#   pressing Apply touches ONLY ect.ui (it moves control values into the snapshot) and leaves
-#   ect.settings untouched; the real commit happens when the sub-menu is LEFT — Back (5)
-#   pressed, or ESC.
-#   `after_action:"none"` only stops the screen from closing by itself; leaving still goes
-#   through that step.
+#   pressing Apply touches ONLY ect.ui (it moves the control values into the snapshot) and
+#   does not write ect.settings itself.
+#   This call is the commit — and it is UNCONDITIONAL (tick.mcfunction calls this file every
+#   tick, before the start gate), so the snapshot is merged in the SAME tick in which the
+#   Apply above was consumed. There is no later "the sub-menu was left" event to wait for:
+#   by the time Back or ESC is pressed the value has long since been committed.
+#   `after_action:"none"` only stops the screen from closing by itself.
 #
 # The criterion therefore CANNOT be ect.ui.trigger (it is already 5 by then); it must be
 # ect.cur.ui (the "which layer am I on" written when the sub-menu was opened).

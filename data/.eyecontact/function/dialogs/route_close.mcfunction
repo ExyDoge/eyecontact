@@ -20,9 +20,11 @@
 #   which swallows exit_action's close behaviour along with it.
 #   → Close therefore goes through state code 6 and is finished here with /dialog clear @s.
 #
-#   ⚠ Pressing ESC does not come through here (the client closes the screen and runs no
-#      command) — ESC is therefore "discard changes" by construction: it neither needs nor
-#      triggers a sync.
+#   ⚠ Pressing ESC does not come through here. ESC runs the dialog's default exit behaviour
+#      — this footer's exit_action, i.e. `/trigger ect.ui.trigger set 5` on a sub-menu or
+#      `set 6` on the main menu — and one action carries exactly one command, so it is never
+#      a data channel. ESC therefore needs no commit of its own: the unconditional per-tick
+#      sync_cur_ui call in consume_triggers has already merged anything that was Applied.
 #
 #   `/dialog` requires permission level 2, but this runs FROM A DATAPACK FUNCTION (not a
 #   player command), and function execution is not limited by player permissions, so no

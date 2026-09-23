@@ -35,7 +35,9 @@
 #   because the open action itself has no input values, so a dynamic main
 #   menu cannot resolve its macros.
 #   => Distance is committed only by the apply-distance button (应用距离).
-#      ESC still discards everything, because ESC runs no command at all.
+#      ESC does run the dialog's default exit behaviour (exit_action), but a slider reports
+#      its value only when a button is pressed, so a position that was never Applied is
+#      never staged — that, not "ESC runs nothing", is why ESC discards it.
 #
 # ── Permissions ────────────────────────────────────────────────────
 #   /dialog is permission level 2, so it re-confirms for non-ops. Every
