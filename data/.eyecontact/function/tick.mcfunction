@@ -1,25 +1,26 @@
 # ═══════════════════════════════════════════════════════════════════════════
-# eyecontact — 主 tick
+# eyecontact — main tick driver
 #
-# ⚠ 重要：下方的 `at @s` **不可移除**。
-#
-#   我曾误判其为冗余并删除，导致整个效果失效（2026-09-20，已回滚）。
-#   原因是 Minecraft 的命令上下文语义：
-#       `execute as @a` 只改变**执行者**，**不改变执行位置**。
-#   因此 `@e[distance=0..45]` 会相对"命令执行位置"（此处为函数触发点，
-#   通常接近世界出生点）计算距离，而非相对玩家。
-#   加上 `at @s` 后，执行位置才移到每个玩家身上，距离判定才正确。
-#
-#   同理 `execute as @e[tag=ectgo] at @s run function ...` 的 `at @s`
-#   把执行位置移到被标记的实体身上，是 entity/to 内射线检测所依赖的前提。
-#
-# 教训：数据包中凡是依赖坐标的选择器（distance / dx,dy,dz / 局部坐标 ^），
-#       都必须先确认执行位置已通过 at / positioned 设定正确。
+# ⚠ The `at @s` below is NOT optional.
+#   `execute as @a` changes the EXECUTOR only, never the execution POSITION.
+#   Without `at @s`, `@e[distance=0..45]` is measured from the function's
+#   trigger position (near world spawn), not from each player. `at @s` moves
+#   the position onto each player, which is what the distance check needs.
+#   The same holds for `execute as @e[tag=ectgo] at @s` before entity/to:
+#   the raycast inside depends on the execution position being that entity.
+#   Rule: every coordinate-dependent selector (distance / dx,dy,dz / local ^)
+#   requires the position to be set by at / positioned first.
 # ═══════════════════════════════════════════════════════════════════════════
+
+# ── Dialog trigger consumption (must run before the start gate) ────────────
+# The settings UI has to work while the effect is stopped, so this is not
+# subject to the {start:false} early return. Ordering notes live in
+# dialogs/consume_triggers.mcfunction.
+function .eyecontact:dialogs/consume_triggers
 
 execute if data storage ect.settings {start:false} run return 0
 
-# ⚠ at @s 必需：把执行位置移到每个玩家，使 distance 相对玩家计算
+# ⚠ at @s required: move the position onto each player so distance is player-relative
 execute as @a at @s run tag @e[distance=0..45] add ectgo
 
 scoreboard players remove @e[tag=ectgo] ect.timer 1
@@ -30,7 +31,7 @@ execute as @e[tag=ectgo] if score @s ect.contact matches ..0 run scoreboard play
 
 execute as @a[advancements={.eyecontact:shield=true}] run tag @s add shield
 
-# ⚠ at @s 必需：把执行位置移到被标记实体，射线检测依赖该位置
+# ⚠ at @s required: move the position onto the tagged entity (raycast depends on it)
 execute as @e[tag=ectgo] at @s run function .eyecontact:entity/to with storage minecraft:ect.settings
 
 tag @a remove shield

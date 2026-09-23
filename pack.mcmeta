@@ -1,6 +1,6 @@
 {
   "pack": {
-    "description": "A datapack that blows you up when you look at it. Powered by bookshelf. May requires Fabric API.",
+    "description": "A datapack that blows you up when you look at it. Powered by bookshelf.",
     "min_format": [
       90,
       1
