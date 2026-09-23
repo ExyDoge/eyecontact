@@ -156,7 +156,7 @@
 | 按了按钮没反应 | `ect.ui.trigger` 是否处于 enable；状态码是否被前面的 `return` 吃掉 |
 | 开关点了没落盘 | `ect.settings.trigger` 编号是否在 `1..20 / 41..42` 内；`apply_entity` 是否有对应分支 |
 | 滑块不生效 | 按了「应用」没有？滑块**不会**实时生效 |
-| 改了没保存 | 按了 ESC？ESC 不执行任何命令，等于放弃 |
+| 改了没保存 | 按了 ESC？ESC 走的是 `exit_action`（默认退出行为），本工程不把它当数据通道，等于放弃未点「应用」的改动 |
 | 整个函数不加载 | 查双空格、UTF-8 BOM、行首 `$` 但无 `$(变量)` |
 | 计分不动 | `ect.settings.start` 是不是 `false`（`tick` 会在 start 为假时 return） |
 | 面板「开始游戏」点了没变红 | `route_toggle` 里的时序：必须用中间变量承接，不能两条互补 `if` 相邻 |

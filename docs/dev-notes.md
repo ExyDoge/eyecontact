@@ -71,18 +71,26 @@ execute if data storage ect.settings {start:true}  run data modify ...
 带 BOM 的 `.mcfunction` 整份不被游戏读取，内容完全正确也不生效。
 `dpverify` 的 `ENCODING-BOM` 检查专门盯这个。
 
-### 2.5 无分数 = 0
+### 2.5 无分数 ≠ 0：它是 NaN，任何 `matches` 都返回 false
+
+**玩家没有某个计分项时，分数不是 0。** 它在比较里等价于 NaN——
+`matches 0..`、`matches ..0`、`matches 0` **全部返回 false**。
 
 ```mcfunction
-# 新玩家没有 ect.settings.trigger 分数时，读出来是 0
+# 新玩家没有 ect.settings.trigger 分数时，这一条不会执行（不是「当成 0 执行」）
 execute as @a if score @s ect.settings.trigger matches 0.. run ...
 ```
 
-**后果**：若把「关」写成编号 0，那么**从没点过这个开关的玩家**也会被判为「点了关」，
-一进游戏整页开关被清零。
+**后果**：判据只对**被明确赋过值的玩家**成立。
 
-**解法**：用**哨兵值**——「关」写 `-1`（负数），判据用 `matches 0..`。
-消费端每 tick 收尾把该目标重置回 `-1`，正好对齐。
+- 不能靠「新玩家没分数，自然等于 0」来兜底：默认状态必须是一个**真实存在的数值**，
+  要么由 `load` 初始化，要么由消费端每 tick 无条件重置写入。
+- 也不能反过来把「没分数」当成「关」：`unless score ... matches 0..` 对无分数者同样为 false，
+  守卫会**静默不生效**——不报错，也什么都不做。
+
+**本工程的解法**：所有 trigger 目标都由消费端每 tick **无条件重置**为一个哨兵值
+（`ect.timer.trigger` → `-1`；`ect.settings.trigger` / `ect.ui.trigger` → `0`），
+于是「没有提交」和「提交了恰好等于哨兵的值」不会混淆。
 
 ### 2.6 时序：互补条件不能相邻
 
@@ -109,20 +117,29 @@ data modify storage ect.settings start set from storage ect.ui output
 > 曾误判「被清零覆盖所以不刷新」，实际顺序是：apply_entity 执行到底 → 写刷新码 →
 > 分派段读它 → 最后才清零。**清零不能提到分派之前。**
 
-### 2.7 `with storage` 对普通函数无效
+### 2.7 `with storage` 的两条前提：只对宏函数有效 + 必须是复合标签
+
+`with storage` **只对宏函数（带 `$` 行的函数）有意义**。对普通函数传参毫无意义，
+还会白白增加一次数据传递的成本，并且误导后来人以为那里有接口。
 
 ```mcfunction
-# ✔ 复合标签 → 宏能取到 $(count)
+# ✔ 复合标签 → 宏能取到 $(count)，因为键值对才是宏能用的东西
 function .eyecontact:x with storage ect.ui input
 # ✘ 裸标量 → 宏取不到 $(count)
 function .eyecontact:x with storage ect.ui input.count
 ```
 
+> 一句话：**宏的传入层必须是复合标签**，这样才能用里面的键值对做事。
+
 ---
 
 ## 三、`/dialog` 的硬性约束
 
-### 3.1 `dynamic/run_command` 只能带一条命令
+### 3.1 一切「点击执行命令」都只能带一条命令
+
+这条限制**不只属于** `dynamic/run_command`：所有让玩家点击后执行命令的载体——
+文本组件的 `click_event`、dialog 的 `run_command` 与 `dynamic/run_command`——
+都只能带**一行**命令。
 
 ```mcfunction
 # ✘ 第二行会被当聊天内容，弹出「命令无法识别」确认框
@@ -163,13 +180,17 @@ settings.mcfunction:  next_key:"$(next_key)"                          # 同一�
 
 **桥接行不能加 `$` 前缀**，否则它自己先展开，就得不到字面量了。
 
-### 3.5 `exit_action` 会被 `after_action:"none"` 吞掉
+### 3.5 `exit_action` / `after_action` / `pause` 三者的关系
 
-空操作也算「完成了操作」，所以 `exit_action` 的 close 行为不生效。
+关键前提：**空操作也算「完成了操作」**。由此推出：
 
-**解法**：关闭改走状态码 6 + 函数里的 `/dialog clear @s`。
+- `exit_action` 可以留成**空操作**，配合 `after_action:"close"`，点一下就把对话框关掉
+  ——这是最省事的关闭写法。
+- 但如果 `after_action:"none"`，为避免界面关不掉，必须同时写 `pause:false`。
+- 万一对话框卡死：退出并重进游戏即可取消它的显示。
 
-> `after_action:"none"` 只在 `pause:false` 时可用；两者配合可以让界面不自动关闭。
+**本工程为什么不用这条捷径**：关闭前还要把待提交的设置落盘（见 §五），
+所以关闭走状态码 6 + 消费函数里的 `/dialog clear @s`，让关闭也过一遍自己的逻辑。
 
 ### 3.6 权限等级 2 会弹二次确认
 
@@ -189,9 +210,21 @@ settings.mcfunction:  next_key:"$(next_key)"                          # 同一�
 滑块没有地方挂编号，只能绕 `/trigger ect.timer.trigger set $(next_timer)` 走计分板；
 实体页用 boolean 就能在**点击那一刻**把编号直接当字符串落盘。
 
-### 3.8 `input` 控件之间无法插入不同间隔
+**另一个前提**：`input` 控件**自身没有 action 字段**，它只能接受值。
+要把输入值传出去，必须让**框尾（footer）的 action** 用 `dynamic/run_command` 去读它
+（template 里的 `$(KEY)` 与 inputs 的 key 同名，见 3.3）。
 
-所有 input 控件的间隙是统一的，排版权限有限。
+**推论**：如果参数取值是**有限确定**的，除非有排版上的需求，
+最方便的做法是干脆不放输入控件，直接**用框尾的动作按钮 + 点击切换**。
+
+### 3.8 排版权限：input 间隙统一，按钮 xy 只能靠资源包
+
+- 所有 `input` 控件的间隙是**统一**的，无法在其中插入不同间隔。
+- 冷知识（本项目暂时用不上）：想在原版里改按钮的 xy 位置，需要**资源包 + 负空格**配合，
+  过于麻烦。除非有特定需求，否则不考虑；真要做可以找支持库辅助。
+  - 香草图书馆（原版模组常用前置库索引）：
+    <https://vanillalibrary.mcfpp.top/datapack-index/index/%E5%89%8D%E8%A8%80.html>
+  - Bookshelf：<https://docs.mcbookshelf.dev/en/latest/>
 
 ---
 
@@ -238,8 +271,16 @@ execute if data storage ect.ui input{cur_punish:21} run data merge storage ect.u
 - 点「应用」只改快照，不碰 `ect.settings`。
 - 真正落盘发生在**离开子菜单时**，由 `sync_cur_ui` 按 `ect.cur.ui` 分派。
 
-**为什么**：滑块提交有多条链路，统一在离开时落地，可以避免「半改状态」；
-而且按 ESC 天然等于放弃（ESC 不执行任何命令）。
+**为什么**：滑块提交有多条链路，统一在离开时落地，可以避免「半改状态」。
+
+**关于 ESC（这里曾经写错，特此更正）**：ESC **不是**「什么都不执行」——
+它会走对话框的**默认退出行为**，也就是 `exit_action` 那个按钮
+（`confirmation` 类型是它的 no 按钮，`multi_action` / `dialog_list` /
+`server_list` 是各自的 `exit_action` 按钮）。
+但 `exit_action` 一次只带得动**一条**命令；想借它回传多项数据，
+命令的执行等级必然超过 2，就会弹出确认框，做不到无感退出。
+所以本工程**不把 `exit_action` 当数据通道**，
+ESC 因此天然等于「放弃本次未点『应用』的更改」。
 
 **判据用独立的 `ect.cur.ui`**（0/1/2/3），而不是去读 trigger——
 trigger 是瞬时的、会被清零，不可作为「我在第几层」的状态。
@@ -295,7 +336,7 @@ python projects/minecraft/tools/dpverify/dpverify.py <datapack> --jar <26.2 jar>
 
 1. 打开三层界面，每层点一遍「应用 / 返回」
 2. 滑块：调值 → 应用 → 返回 → 确认 `/data get storage ect.settings` 已变
-3. ESC：改值后直接 ESC，确认配置**未变**
+3. ESC：改值后**不点「应用」**直接 ESC，确认配置**未变**
 4. 开始/暂停：按钮文字切换、界面刷新
 5. 关闭：确认距离也被应用（`route_close` 补调一次同步）
 
