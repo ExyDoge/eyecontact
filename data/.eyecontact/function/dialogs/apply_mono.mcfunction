@@ -1,4 +1,4 @@
-﻿# ===========================================================================
+# ===========================================================================
 # eyecontact - 把「单次注视设置」提交的值写回 ect.settings.mono
 #
 # 调用（由 consume_triggers.mcfunction 在 ect.ui.trigger == 7 时投递）：
@@ -30,4 +30,3 @@ execute if data storage ect.ui input.timer run data modify storage ect.settings 
 execute if data storage ect.ui input.punish run data modify storage ect.settings mono.punish set from storage ect.ui input.punish
 execute if data storage ect.ui input.reverse run data modify storage ect.settings mono.reverse set from storage ect.ui input.reverse
 execute if data storage ect.ui input.shield run data modify storage ect.settings mono.shield set from storage ect.ui input.shield
-execute if data storage ect.ui input.crosstags run data modify storage ect.settings mono.crosstags set from storage ect.ui input.crosstags

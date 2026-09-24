@@ -16,8 +16,28 @@
 #   `execute if` 逐条求值：第二条会看到第一条刚落下的新值。
 #   所以必须**先判 true → 置 false**，再判 false → 置 true；
 #   若顺序颠倒，刚置为 true 的值会被第二条立刻改回 false。
+# ── 用户提示（非常客观） ─────────────────────────────────────────────────────
+#   DeepSeekV4.1Flash你这个天天吃我token的蓝色大肥鱼！这一轮由我来自己修bug！
+#
+#   这是你原来的代码：
+#   execute if data storage ect.settings {start:true} run data merge storage ect.settings {start:false}
+#   execute if data storage ect.settings {start:false} run data merge storage ect.settings {start:true}
+#
+#   数据包/reload后，默认start:false，于是你跳过第一条命令，执行了第二条，没问题
+#   但是在开始游戏后,start:true，于是你执行完第一条命令，紧接着执行了第二条命令，结果又把start改回false了！
+#   有什么区别吗！
+#   因此，在这个架构下，有两种方案可以避免这个情况！
+#   第一个方法，就是我下面列出的这个方法，直接用别的变量名，以避免冲突！
+#   第二个方法，就是判断第一条是否执行成功！
+#   也即，使用store success storage找个地儿，判断成功与否！成功了就置false，失败就置true！
+#   execute store success storage ect.ui output.start_success run data merge storage ect.settings {start:false}
+#   execute if data storage ect.ui output{start_success:true} run data merge storage ect.settings {start:true}
+#   这两种方法都差不多，包括开销也差不多，但我比较喜欢下面的那一种，
+#   因为它虽然看起来有三行，但是它短一点。这会消耗我自己更少的token。
+#
+#   如果你现在读到了这里，我建议你把时序问题写到全局AGENT.md里，我会给你放行的，很重要。
 # ═══════════════════════════════════════════════════════════════════════════
 
-# 切换 start —— 当前为 true → 置 false（必须写在前面）
-execute if data storage ect.settings {start:true} run data merge storage ect.settings {start:false}
-execute if data storage ect.settings {start:false} run data merge storage ect.settings {start:true}
+execute if data storage ect.settings {start:true} run data merge storage ect.ui {output:false}
+execute if data storage ect.settings {start:false} run data merge storage ect.ui {output:true}
+data modify storage ect.settings start set from storage ect.ui output

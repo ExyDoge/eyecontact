@@ -40,6 +40,8 @@ scoreboard objectives add ect.distance dummy
 #         （重复 reload 不会重置数值，也不会报错中断后续命令）。
 
 # ── 初始化设置 ──────────────────────────────────────────────────────────────
+
+# 用户注：我们现在的crosstags仅支持对视的排除，暂不支持单向看其他实体时候的排除，于是我把mono的crosstags去除了，做其他ui的时候记得不要给它留接口。
 execute unless data storage ect.settings init run data merge storage ect.settings \
     {mono:{\
         toplayer:1,\
@@ -54,7 +56,6 @@ execute unless data storage ect.settings init run data merge storage ect.setting
         punish:21,\
         reverse:0,\
         shield:1,\
-        crosstags:1,\
         key:'timer',\
         max_distance:32\
     },\

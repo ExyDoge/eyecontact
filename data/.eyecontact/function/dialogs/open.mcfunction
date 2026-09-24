@@ -54,7 +54,6 @@ data modify storage ect.ui input.next_key set value '$(max_distance)'
 
 # 后续设置项在此追加（同样写入 cur_* 供对话框显示）：
 # execute store result storage ect.ui input.cur_reverse     int 1 run data get storage ect.settings mono.reverse
-# execute store result storage ect.ui input.cur_crosstags   int 1 run data get storage ect.settings mono.crosstags
 # execute store result storage ect.ui input.cur_timer       int 1 run data get storage ect.settings mono.timer
 # execute store result storage ect.ui input.cur_punish      int 1 run data get storage ect.settings mono.punish
 

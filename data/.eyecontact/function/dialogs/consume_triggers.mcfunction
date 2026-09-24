@@ -56,7 +56,9 @@
 #   /trigger ect.distance.trigger set $(max_distance)
 # 于是分值直接落在计分板上，本文件读出来应用即可。
 execute as @a if score @s ect.distance.trigger matches 1.. run execute store result storage ect.ui distance.count int 1 run scoreboard players get @s ect.distance.trigger
-execute if data storage ect.ui distance run function .eyecontact:dialogs/apply_distance with storage ect.ui distance
+execute if data storage ect.ui distance run function .eyecontact:dialogs/apply_distance
+#用户注：这条命令原本使用了with注入宏参数，但是.eyecontact:dialogs/apply_distance不是宏函数，所以没意义，已删除。
+
 data remove storage ect.ui distance
 scoreboard players set @a ect.distance.trigger 0
 
@@ -70,11 +72,18 @@ scoreboard players set @a ect.distance.trigger 0
 #
 # ⚠️ 字段名约定：存储路径末段 == 控件 key == 目标键名，三者必须同名。
 #   如 key:"timer" → ect.ui.input.timer → mono.timer。新增控件时照此对齐。
-execute as @a if score @s ect.timer.trigger matches 1.. run execute store result storage ect.ui input.timer int 1 run scoreboard players get @s ect.timer.trigger
+
+######## 注意这里matches 1..后面出现了 run execute结构...dpverify 脚本可能已经坏掉，因此不输出警告...
+execute as @a if score @s ect.timer.trigger matches 0.. run execute store result storage ect.ui input.timer int 1 run scoreboard players get @s ect.timer.trigger
 execute as @a if score @s ect.settings.trigger matches 1.. run execute store result storage ect.ui input.punish int 1 run scoreboard players get @s ect.settings.trigger
-scoreboard players set @a ect.timer.trigger 0
+
+function .eyecontact:dialogs/apply_mono
+
+scoreboard players set @a ect.timer.trigger -1
 scoreboard players set @a ect.settings.trigger 0
 
+#######用户注：这一段我会大改，因为我有点疑惑。我们点完应用按钮之后，从来都没有用过7 8 9 的ect.ui.trigger的值，为什么你会这样写呢？不应该用5作为返回依据吗？
+#######zhi     状态码我已经改掉了，然后这里根本没必要传参，因为后面没有任何一个东西是宏函数，你可以看到前面也没有传参。剩下的笔记你自己看着点。
 # ── ③ 子菜单提交（7/8/9）：落盘 + 重开该界面 ────────────────────────────────
 # 先 apply_* 落盘，再 open_* 重开。
 #   ⚠️ 顺序不能反：open_* 开头会 data remove storage ect.ui input 重建快照，
@@ -83,12 +92,14 @@ scoreboard players set @a ect.settings.trigger 0
 #      写入 mono.timer；状态码 8（对视）读**同一个** input.timer 写入
 #      contact.timer。**模式由状态码决定，不由字段名决定** ——
 #      所以两边的控件 key 可以同名（timer / punish），少一层名字翻译。
-execute as @a if score @s ect.ui.trigger matches 7 run function .eyecontact:dialogs/apply_mono with storage ect.ui input
-execute as @a if score @s ect.ui.trigger matches 7 run function .eyecontact:dialogs/open_mono
-execute as @a if score @s ect.ui.trigger matches 8 run function .eyecontact:dialogs/apply_contact with storage ect.ui input
-execute as @a if score @s ect.ui.trigger matches 8 run function .eyecontact:dialogs/open_contact
-execute as @a if score @s ect.ui.trigger matches 9 run function .eyecontact:dialogs/apply_entity with storage ect.ui input
-execute as @a if score @s ect.ui.trigger matches 9 run function .eyecontact:dialogs/open_entity
+#   execute as @a if score @s ect.ui.trigger matches 5 run 
+execute as @a if score @s ect.ui.trigger matches 5 run function .eyecontact:dialogs/open_mono
+execute as @a if score @s ect.ui.trigger matches 5 run function .eyecontact:dialogs/apply_contact with storage ect.ui input
+execute as @a if score @s ect.ui.trigger matches 5 run function .eyecontact:dialogs/open_contact
+execute as @a if score @s ect.ui.trigger matches 5 run function .eyecontact:dialogs/apply_entity with storage ect.ui input
+execute as @a if score @s ect.ui.trigger matches 5 run function .eyecontact:dialogs/open_entity
+######
+
 
 # ── ④ 导航状态码：按分值直接分派 ────────────────────────────────────────────
 execute as @a if score @s ect.ui.trigger matches 1 run function .eyecontact:dialogs/route_toggle

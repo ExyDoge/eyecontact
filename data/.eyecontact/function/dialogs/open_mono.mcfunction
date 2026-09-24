@@ -44,6 +44,8 @@ execute store result storage ect.ui input.cur_punish int 1 run data get storage 
 #    否则外层宏会把它当成自己的参数去吃，dialog 反而拿不到。
 # ⚠️ 本文件是**普通命令**，不做宏替换，所以这里写 '$(timer)' 是安全的：
 #    它只是把这一串字符原样存起来，交给下一层的宏解析器。
+
+#   用户注：其实桥接字段和输入控件key可以重名，只要让宏行能够把参数解析一次就行了，解析之后长得和原来一样也是完全可以的，不过确实需要避免input的timer 和 punish重名。所以接下来的东西，我不动。
 data modify storage ect.ui input.next_timer set value '$(timer)'
 data modify storage ect.ui input.next_punish set value '$(punish)'
 
