@@ -29,6 +29,16 @@
 # ═══════════════════════════════════════════════════════════════════════════
 
 # Write the value into both modes' distance fields and into the interface field
+#
+# ── Consumers (as of 2026-09-25) ───────────────────────────────────────────
+#   global_max_distance  gates the FIRST raycast (entity/to, layer 1)
+#   contact.max_distance gates the SECOND raycast (entity/back_ray, the
+#                        mutual-gaze check)
+#   mono.max_distance    currently has NO reader — it used to feed the layer-2
+#                        raycast, which now correctly reads the contact side.
+#                        It is still kept in sync here so a future per-mode
+#                        layer-1 range can adopt it without a migration; drop
+#                        it if that never happens.
 data modify storage ect.settings mono.max_distance set from storage ect.ui distance.count
 data modify storage ect.settings contact.max_distance set from storage ect.ui distance.count
 data modify storage ect.settings global_max_distance set from storage ect.ui distance.count

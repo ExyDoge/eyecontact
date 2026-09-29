@@ -88,14 +88,22 @@ data modify storage ect.ui input.next_timer set value '$(timer)'
 data modify storage ect.ui input.next_reverse set value '$(reverse)'
 data modify storage ect.ui input.next_punish set value '$(punish)'
 
+# ── i18n: pull the display strings (subtree layout: lang/zh.mcfunction) ────
+# One merge per subtree; everything language-specific in the dialog comes from
+# ect.lang cur.*, so no open_*/dialog file ever tests the language.
+data modify storage ect.ui input merge from storage ect.lang cur.common
+data modify storage ect.ui input merge from storage ect.lang cur.mono
+
 # String concatenation
 # PUNISH
 # Only the option list is pre-written; the current value is moved to options[0], because a
 # single_option's initial selection is the option marked `initial:true` — and this is the whole
 # reason the current value must be shown by string concatenation instead of a boolean input.
-execute if data storage ect.ui input{cur_punish:21} run data merge storage ect.ui {input:{cur_punish:'{type:"minecraft:single_option",key:"punish",label:"§f惩罚种类",options:[{id:"21",display:"原地爆炸"},{id:"22",display:"§8待开发"},{id:"23",display:"重伤倒地"}]}'}}
-execute if data storage ect.ui input{cur_punish:22} run data merge storage ect.ui {input:{cur_punish:'{type:"minecraft:single_option",key:"punish",label:"§f惩罚种类",options:[{id:"22",display:"§8待开发"},{id:"23",display:"重伤倒地"},{id:"21",display:"原地爆炸"}]}'}}
-execute if data storage ect.ui input{cur_punish:23} run data merge storage ect.ui {input:{cur_punish:'{type:"minecraft:single_option",key:"punish",label:"§f惩罚种类",options:[{id:"23",display:"重伤倒地"},{id:"21",display:"原地爆炸"},{id:"22",display:"§8待开发"}]}'}}
+# The three ordered fragments (one per rotated list) live in the i18n table
+# (cur.common.punish_*) so both the mono and the contact page reuse them.
+execute if data storage ect.ui input{cur_punish:21} run data modify storage ect.ui input.cur_punish set from storage ect.lang cur.common.punish_21
+execute if data storage ect.ui input{cur_punish:22} run data modify storage ect.ui input.cur_punish set from storage ect.lang cur.common.punish_22
+execute if data storage ect.ui input{cur_punish:23} run data modify storage ect.ui input.cur_punish set from storage ect.lang cur.common.punish_23
 # REVERSE needs no concatenation: cur_reverse is stored as an int 1/0 and SNBT parses 1 as true
 # and 0 as false for a boolean field. See https://minecraft.wiki/w/NBT_format#Data_types or
 # https://zh.minecraft.wiki/w/SNBT%E6%A0%BC%E5%BC%8F#%E5%B8%83%E5%B0%94%E5%80%BC

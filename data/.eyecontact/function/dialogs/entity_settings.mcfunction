@@ -55,13 +55,15 @@
 #   Give both the input `width` and each button's `width` small values (the button default of
 #   150 is too wide and the two columns would crowd each other) and keep the labels short so
 #   they are not truncated.
+#   ⚠ i18n: the labels are $(t_*) / $(cur_*) fragments from ect.lang (lang/zh + lang/en);
+#     the EN table must respect the same short-label rule — see lang/en.mcfunction's header.
 # ⚠ input controls CANNOT have differing gaps between them (measured), so the height can only
 #   be reduced with columns.
 # ═══════════════════════════════════════════════════════════════════════════
 
 $dialog show @s {type:"minecraft:multi_action",columns:2,pause:false,after_action:"none",\
-title:"§b§l实体类型设置",\
-body:[{type:"minecraft:plain_message",contents:"§7数据包支持实体A看向实体B，本页调整的是实体A和实体B的类型。\n\n§8举例：如果将玩家调为可注视且不可被看，则玩家(实体A)可以看到其他实体(实体B)，但实体B不可以看到玩家(实体A)。\n\n特别地，举盾者阻挡视线时，举盾者既无法看到别的实体(作为实体A)，也无法被看到(作为实体B)",width:300}],\
+title:"$(t_title)",\
+body:[{type:"minecraft:plain_message",contents:"$(t_body)",width:300}],\
 actions:[\
 $(cur_toplayer),\
 $(cur_playerto),\
@@ -73,4 +75,4 @@ $(cur_tononmobs),\
 $(cur_nonmobsto),\
 $(cur_shield),\
 ],\
-exit_action:{label:"§7返回",width:170,action:{type:"run_command",command:"/trigger ect.ui.trigger set 5"}}}
+exit_action:{label:"$(t_back)",width:170,action:{type:"run_command",command:"/trigger ect.ui.trigger set 5"}}}

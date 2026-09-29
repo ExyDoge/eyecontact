@@ -19,9 +19,11 @@
 #
 #     1 = start / pause        2 = mono    3 = mutual gaze    4 = entity types
 #     5 = back to main settings        6 = close the screen
+#     7 = toggle language (lang/toggle: flips ect.settings.lang, re-copies
+#         ect.lang.cur and reopens the current screen via its layer marker)
 #
 #   ⚠ A sub-menu's Apply button REUSES the very code that opened that sub-menu (2/3/4): it
-#     is the same screen, merely reopened with new values — so 7/8/9 are not needed at all.
+#     is the same screen, merely reopened with new values — so 8/9 are not needed at all.
 #     Back uses 5 and is kept completely separate from Apply.
 #
 #   ⚠ Why ALL navigation goes through trigger instead of /dialog:
@@ -152,6 +154,7 @@ execute as @a if score @s ect.ui.trigger matches 3 run function .eyecontact:dial
 execute as @a if score @s ect.ui.trigger matches 4 run function .eyecontact:dialogs/open_entity
 execute as @a if score @s ect.ui.trigger matches 5 run function .eyecontact:dialogs/open
 execute as @a if score @s ect.ui.trigger matches 6 run function .eyecontact:dialogs/route_close
+execute as @a if score @s ect.ui.trigger matches 7 run function .eyecontact:lang/toggle
 
 # ── 5. Refresh the screen after start / pause ─────────────────────────────────────────────────
 # Go through open again: the button label follows the new start state, and the slider initial

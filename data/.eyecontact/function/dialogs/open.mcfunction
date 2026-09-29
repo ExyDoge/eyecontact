@@ -42,10 +42,16 @@ scoreboard players set @s ect.cur.ui 0
 # #ect_distance is the last submitted slider value
 execute store result storage ect.ui input.cur_global_max_distance int 1 run scoreboard players get #ect_distance ect.distance
 
+# ── i18n: pull the display strings (subtree layout: lang/zh.mcfunction) ────
+# One merge per subtree; everything language-specific in the dialog comes from
+# ect.lang cur.*, so no open_*/dialog file ever tests the language.
+data modify storage ect.ui input merge from storage ect.lang cur.common
+data modify storage ect.ui input merge from storage ect.lang cur.settings
+
 # ── Start/pause button label (follows the global start flag) ───────
 # There is one global start flag, so every player sees the same label.
-execute if data storage ect.settings {start:true} run data modify storage ect.ui input.btn_label set value '§c§l暂停游戏'
-execute if data storage ect.settings {start:false} run data modify storage ect.ui input.btn_label set value '§a§l开始游戏'
+execute if data storage ect.settings {start:true} run data modify storage ect.ui input.btn_label set from storage ect.lang cur.settings.btn_pause
+execute if data storage ect.settings {start:false} run data modify storage ect.ui input.btn_label set from storage ect.lang cur.settings.btn_start
 
 # ── Bridge field (next_key technique) ──────────────────────────────
 # Chain:

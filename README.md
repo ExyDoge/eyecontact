@@ -24,10 +24,11 @@
 ### 1.2 计分
 
 - `ect.timer` —— 单次注视累计分。被看者每 tick **+3**（正在举盾豁免时为 0），随后每 tick **−1**。
-- `ect.contact` —— 对视累计分。每 tick **+2**，双方同时累积。
+- `ect.contact` —— 对视累计分。每 tick **+3**(2026-09-25 由 +2 上调，与 mono 同速)，双方同时累积。
 - 达到阈值后调用 `punishments/apply`，并把对应的计数器**清零**。
 
-> 时长换算：分数每 tick 净增约 +2，因此阈值 80 ≈ 2 秒。菜单里的滑块以「秒」为单位展示。
+> 时长换算：两种模式每 tick 均净增 **+2**（累计 +3、衰减 −1），阈值 = 滑块秒数 × 40，
+> 对两页滑块都精确成立（阈值 40 = 恰好 1 秒）。默认 `contact.timer` = 5（≈0.1 秒）是有意设置的灵敏档。
 
 ### 1.3 惩罚
 
@@ -119,7 +120,8 @@ eyecontact/
     │   │   │   ├── react.mcfunction    按 reverse 分流
     │   │   │   ├── rfront.mcfunction   被看者侧命中
     │   │   │   ├── rreverse.mcfunction 注视者侧命中
-    │   │   │   └── contact.mcfunction  对视判定与计时
+    │   │   │   ├── back_ray.mcfunction 第二层射线（回看检测；范围读 contact.max_distance）
+    │   │   │   └── contact.mcfunction  对视判定与计时（含 crosstags 同类校验）
     │   │   ├── punishments/       ← 21 / 22 / 23 + apply
     │   │   └── dialogs/           ← 全部界面逻辑
     │   └── tags/entity_type/mobs.json   ← 怪物类型标签
@@ -144,6 +146,29 @@ python projects/minecraft/tools/dpverify/dpverify.py <datapack> --jar <26.2 jar>
 计分板目标定义 vs 使用、双空格、UTF-8 BOM 等「加载即错」类问题。
 
 **结论：脚本能拦住绝大多数加载错误；行为语义仍需进游戏验证。**
+
+### 4.1 游戏内单人验证配方（对视 / crosstags）
+
+生物 AI 不可控，但对视只依赖**沿视线方向的射线**，用盔甲架可以稳定复现：
+
+```mcfunction
+# 面对面摆两只盔甲架（相距 2 格、中间无遮挡），Rotation 互相朝向对方
+summon minecraft:armor_stand ~2 ~ ~ {Tags:["ect_a"],Rotation:[90f,0f]}
+summon minecraft:armor_stand ~ ~ ~ {Tags:["ect_b"],Rotation:[-90f,0f]}
+```
+
+（`~2` 在 +X 方向，yaw 90 朝 −X、yaw −90 朝 +X，正好面对面；两只都在玩家
+45 格内即可进入 ectgo 池。两只盔甲架都属 `#.eyecontact:mobs`，是**同类**。）
+
+打开设置 → 开始游戏后：
+
+1. **默认 crosstags=1**：默认对视阈值 5（≈0.25 秒），几 tick 内其中一只脚下应生成
+   爬行者；`/scoreboard players get @e[tag=ect_a] ect.contact` 应逐 tick 上涨。
+2. **设置页切「不同类型实体：不可对视」（crosstags=0）**：两只同类盔甲架**仍应**
+   累计/触发——这是 crosstags 修复的主验收项。
+3. **跨类对照（crosstags=0）**：玩家自己注视其中一只（把该盔甲架 Rotation 设成朝向
+   玩家），双方的 `ect.contact` 都应保持 0。注意盔甲架的 `ect.timer` 仍会因 mono
+   涨分、约 2 秒后触发单次注视惩罚——这是正常现象，看 contact 分数区分。
 
 ---
 

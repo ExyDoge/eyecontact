@@ -36,7 +36,7 @@
 
 | 目标 | 携带什么 |
 |---|---|
-| `ect.ui.trigger` | 状态码：1 开始/暂停 · 2 单次注视 · 3 对视 · 4 实体类型 · 5 返回 · 6 关闭 |
+| `ect.ui.trigger` | 状态码：1 开始/暂停 · 2 单次注视 · 3 对视 · 4 实体类型 · 5 返回 · 6 关闭 · 7 切换语言 |
 | `ect.timer.trigger` | 滑块提交的分数（消费时 `int 40` 缩放） |
 | `ect.settings.trigger` | 设置项编号（见 §四 的编号表） |
 | `ect.distance.trigger` | 滑块提交的全局最大距离 |
@@ -67,11 +67,18 @@
 
 ```
 entity/to          排除判据 → tag look → bs.view:as_aimed_entity → entity/react
+                   （第一层射线，范围 = global_max_distance）
 entity/react       mono.reverse ? rreverse : rfront
-entity/rfront      被看者，+3 ect.timer；必要时 → entity/contact
-entity/rreverse    注视者，+3 ect.timer
-entity/contact     双方互相看见时 +2 ect.contact
+entity/rfront      被看者，+3 ect.timer；随后 → entity/back_ray
+entity/rreverse    注视者，+3 ect.timer；随后 → entity/back_ray
+entity/back_ray    第二层射线：被看者回看检测，范围 = contact.max_distance；
+                   用 ectwatched 临时标签括号标出被看者，供 contact 引用
+entity/contact     crosstags 同类校验 → @s（注视者）+3 ect.contact
 ```
+
+「双方都计分」是两条链路**各记各的**：E 的链路以 `@s=E` 给 E 加，H 的链路以
+`@s=H` 给 H 加；单个实体净 +2/tick（+3 累计 − 1 衰减），与 mono 同速——
+滑块「阈值 = 秒 × 40」的换算对两页都成立。
 
 两者达到各自阈值后调用：
 
@@ -102,9 +109,10 @@ $function .eyecontact:punishments/$(punish)  # punish = 21 / 22 / 23
 | 4 | 打开实体类型页 | `open_entity` |
 | 5 | 返回主设置 | `open` |
 | 6 | 关闭 | `route_close`（先落盘再 `/dialog clear @s`） |
+| 7 | 切换语言 | `lang/toggle`：翻转 `ect.settings.lang` → `lang/select` 拷树 → 按层级标记重开当前页 |
 
 **子菜单的「应用」按钮复用打开它的码（2/3/4）** —— 界面原地重开一次即刷新。
-「返回」单独用 5。所以没有 7/8/9。
+「返回」单独用 5；7 是语言切换（2026-09-25 起），8/9 留空。
 
 ### 4.2 设置项编号表（`ect.settings.trigger`）
 
@@ -179,7 +187,8 @@ settings.mcfunction:   next_key:"$(next_key)"                          ← 同�
 **解法**：把整个控件的 SNBT 片段**存成一个字符串**：
 
 ```mcfunction
-execute if data storage ect.ui input{cur_punish:21} run data merge storage ect.ui {input:{cur_punish:'{type:"minecraft:single_option",key:"punish",label:"§f惩罚种类",options:[{id:"21",display:"原地爆炸"},…]}'}}
+# i18n 后片段统一放在字符串表里（ect.lang cur.*，按语言各存一份），open_* 按当前状态取用：
+execute if data storage ect.ui input{cur_punish:21} run data modify storage ect.ui input.cur_punish set from storage ect.lang cur.common.punish_21
 ```
 
 然后宏行里写 `inputs:[$(cur_punish), ...]`。
@@ -188,3 +197,39 @@ execute if data storage ect.ui input{cur_punish:21} run data merge storage ect.u
 
 **显示当前值的手法**：把当前项排到 `options[0]`。Minecraft 文档明确：
 `single_option` 默认选中第一项，因此不需要 `initial:true`，也就能随配置变化。
+
+---
+
+## 六、字符串表（i18n）
+
+**问题**：数据包不能自带语言文件（`assets/lang/` 只属于资源包），也读不到玩家的客户端语言，
+所以纯数据包做不到「跟随客户端语言」。能做的是把语言做成包内设置。
+
+**结构**：`storage ect.lang = {zh:{…}, en:{…}, cur:{…}}`，每个语言一棵树、按界面分子树
+（`common` / `settings` / `mono` / `contact` / `entity` / `load` / `punish21`）。
+
+```
+lang/zh.mcfunction   每次 /reload 重写 zh 树（改文案只动这里，reload 即生效）
+lang/en.mcfunction   同上，en 树；与 zh 必须键位一一对应
+lang/select          按 ect.settings.lang 把 zh 或 en 整树拷进 cur（load 与 toggle 都调它）
+lang/toggle          状态码 7：翻转 lang → select → 按 ect.cur.ui 重开当前页
+```
+
+**数据流**（与快照层同构）：语言分支只在 select 里发生一次，下游全部语言无关——
+`open_*` 把对应子树 `merge from storage ect.lang cur.<页>` 进快照，
+`*_settings.mcfunction` 的宏行用 `$(t_*)` 取用；状态片段（§5.2）也存进表里，
+`open_*` 按状态 `set from` 取用。
+
+**为什么下游不需要感知语言**：语言维度在「选树」这一步就消化掉了，加第三种语言
+= 复制一棵树 + toggle/select 各加一个分支，界面文件一行不改。
+
+**键位契约**：`zh` / `en` 两棵树必须键位完全一致——select 是整树替换，
+缺一个键，该语言下那个界面的宏行就会因「宏变量无值」整体失效、界面不显示。
+
+**字符串规则**（详见 `lang/zh.mcfunction` 头注）：
+- 所有值都是双引号 SNBT 字符串，片段内的结构性引号写 `\"`，除此之外不需要转义；
+- `t_*` 文本会被宏原样拼进对话框 SNBT：换行必须写成 `\\n`（存两个字符，由
+  /dialog 的解析器转成真换行），不得出现裸 `"` 和 `$(` 序列；
+- `punish21.name`、`load.open_hint` 不走宏拼接（data modify / `{nbt}` 组件直读），不受上述限制。
+
+**重置行为**：`reset` 删掉 `init` 标记 → load 重跑默认值，语言也回到默认中文（属于「重置为默认」的一部分）。

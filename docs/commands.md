@@ -32,6 +32,8 @@
 /data get storage ect.settings mono.timer
 /data get storage ect.settings mono.punish
 /data get storage ect.settings mono.reverse
+/data get storage ect.settings mono.max_distance
+/data get storage ect.settings contact.max_distance
 /data get storage ect.settings contact.crosstags
 /data get storage ect.settings global_max_distance
 /data get storage ect.settings start
@@ -39,6 +41,9 @@
 # 界面快照（打开界面时的配置副本）
 /data get storage ect.ui
 /data get storage ect.ui input
+
+# 字符串表（当前语言的那棵树）
+/data get storage ect.lang cur
 ```
 
 ## 三、手改配置
@@ -61,10 +66,15 @@
 
 # 开始 / 暂停
 /data modify storage ect.settings start set value true
+
+# 切换语言（zh / en；界面里的「语言 / Language」按钮做的是同一件事）
+/data modify storage ect.settings lang set value "en"
+/function .eyecontact:lang/select
 ```
 
 > 手改之后如果界面正开着，**界面上的显示不会立刻变**——需要重新打开一次界面。
 > 配置本身立即生效（`tick` 每 tick 都读 `ect.settings`）。
+> 改 `lang` 后必须手动跑一次 `lang/select`（按钮路径会自动跑），再重开界面。
 
 ---
 
@@ -100,8 +110,11 @@
 # 模拟「点了编号 17 的开关」（reverse = 关）
 /scoreboard players set @s ect.settings.trigger 17
 
-# 模拟「滑块提交了 40 分」（≈ 1 秒）
-/scoreboard players set @s ect.timer.trigger 40
+# 模拟「滑块提交 1 秒」（阈值变为 40 分 = 恰好 1 秒）
+/scoreboard players set @s ect.timer.trigger 1
+
+# 模拟「切换语言」（zh ↔ en，并重开当前页）
+/scoreboard players set @s ect.ui.trigger 7
 ```
 
 > **注意**：trigger 目标必须在 `enable` 状态才收分。
@@ -118,9 +131,9 @@
 | `ect.contact` | dummy | 对视累计分 |
 | `ect.distance` | dummy | `#ect_distance` 存上次提交的全局距离 |
 | `ect.cur.ui` | dummy | 当前层级 0/1/2/3 |
-| `ect.ui.trigger` | trigger | 状态码 1–6 |
+| `ect.ui.trigger` | trigger | 状态码 1–7（7 = 切换语言） |
 | `ect.settings.trigger` | trigger | 设置项编号（§6 表） |
-| `ect.timer.trigger` | trigger | 滑块提交的分数 |
+| `ect.timer.trigger` | trigger | 滑块提交的秒数（×40 后落盘为阈值） |
 | `ect.distance.trigger` | trigger | 滑块提交的距离 |
 | `load.status` / `bs.*` 若干 | — | 第三方（Bookshelf / load 框架） |
 
@@ -159,7 +172,10 @@
 | 改了没保存 | 按了 ESC？ESC 走的是 `exit_action`（默认退出行为），本工程不把它当数据通道，等于放弃未点「应用」的改动 |
 | 整个函数不加载 | 查双空格、UTF-8 BOM、行首 `$` 但无 `$(变量)` |
 | 计分不动 | `ect.settings.start` 是不是 `false`（`tick` 会在 start 为假时 return） |
+| 对视不累计（crosstags=0 时） | 注视者与被看者是否同类（玩家 / 物品 / 怪物标签 / 其他，见 `entity/contact` 头注） |
 | 面板「开始游戏」点了没变红 | `route_toggle` 里的时序：必须用中间变量承接，不能两条互补 `if` 相邻 |
+| 界面文字变回另一种语言 / 文案改了没生效 | `ect.settings.lang` 是什么；改过 lang 树后有没有 `/reload`（zh/en 每次 load 重写） |
+| 某个界面整页不显示（只在该语言下） | `lang/zh` 与 `lang/en` 键位是否一一对应：缺键的那棵树会让宏行整体失效 |
 
 ---
 

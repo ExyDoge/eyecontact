@@ -38,16 +38,27 @@ execute store result storage ect.ui input.cur_crosstags int 1 run data get stora
 data modify storage ect.ui input.next_timer set value '$(timer)'
 data modify storage ect.ui input.next_punish set value '$(punish)'
 
+# ── i18n: pull the display strings (subtree layout: lang/zh.mcfunction) ────
+# One merge per subtree; everything language-specific in the dialog comes from
+# ect.lang cur.*, so no open_*/dialog file ever tests the language.
+data modify storage ect.ui input merge from storage ect.lang cur.common
+data modify storage ect.ui input merge from storage ect.lang cur.contact
+
 # String concatenation: store the whole SNBT control fragment as a string and
 # interpolate it from the macro line. The currently selected option is rotated to
 # options[0], because a single_option defaults to its first entry — that is how the
-# saved punish value stays visible.
-execute if data storage ect.ui input{cur_punish:21} run data merge storage ect.ui {input:{cur_punish:'{type:"minecraft:single_option",key:"punish",label:"§f惩罚种类",options:[{id:"21",display:"原地爆炸"},{id:"22",display:"§8待开发"},{id:"23",display:"重伤倒地"}]}'}}
-execute if data storage ect.ui input{cur_punish:22} run data merge storage ect.ui {input:{cur_punish:'{type:"minecraft:single_option",key:"punish",label:"§f惩罚种类",options:[{id:"22",display:"§8待开发"},{id:"23",display:"重伤倒地"},{id:"21",display:"原地爆炸"}]}'}}
-execute if data storage ect.ui input{cur_punish:23} run data merge storage ect.ui {input:{cur_punish:'{type:"minecraft:single_option",key:"punish",label:"§f惩罚种类",options:[{id:"23",display:"重伤倒地"},{id:"21",display:"原地爆炸"},{id:"22",display:"§8待开发"}]}'}}
+# saved punish value stays visible. The fragments live in the i18n table
+# (cur.common.punish_*, shared with the mono page; cur.contact.crosstags_*).
+execute if data storage ect.ui input{cur_punish:21} run data modify storage ect.ui input.cur_punish set from storage ect.lang cur.common.punish_21
+execute if data storage ect.ui input{cur_punish:22} run data modify storage ect.ui input.cur_punish set from storage ect.lang cur.common.punish_22
+execute if data storage ect.ui input{cur_punish:23} run data modify storage ect.ui input.cur_punish set from storage ect.lang cur.common.punish_23
 
-execute if data storage ect.ui input{cur_crosstags:1} run data merge storage ect.ui {input:{cur_crosstags:'{label:"不同类型实体：§a可对视",width:140,action:{type:"run_command",command:"/trigger ect.settings.trigger set 41"}}'}}
-execute if data storage ect.ui input{cur_crosstags:0} run data merge storage ect.ui {input:{cur_crosstags:'{label:"不同类型实体：§c不可对视",width:140,action:{type:"run_command",command:"/trigger ect.settings.trigger set 42"}}'}}
+execute if data storage ect.ui input{cur_crosstags:1} run data modify storage ect.ui input.cur_crosstags set from storage ect.lang cur.contact.crosstags_on
+execute if data storage ect.ui input{cur_crosstags:0} run data modify storage ect.ui input.cur_crosstags set from storage ect.lang cur.contact.crosstags_off
+
+
+
+function .eyecontact:dialogs/contact_settings with storage ect.ui input
 
 
 

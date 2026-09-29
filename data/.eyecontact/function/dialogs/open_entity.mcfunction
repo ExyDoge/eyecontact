@@ -24,9 +24,9 @@
 #   the inputs' keys.
 #   → ten switches = ten bridge fields; miss one and you get "No variables in macro", or a
 #     button that does nothing.
-#   ⚠ The cur_* snapshot below is what the concatenated labels are built from: each switch has
-#     two pre-written SNBT variants (current state shown, opposite code sent) and exactly one
-#     of them is merged in.
+#   ⚠ The cur_* fields are the concatenated labels: each switch has two pre-written SNBT
+#     fragments (current state shown, opposite code sent), stored per language in the i18n
+#     table as cur.entity.<key>_<on|off> (lang/zh & lang/en); exactly one is copied in.
 # ═══════════════════════════════════════════════════════════════════════════
 # (dropped) scoreboard players set @s ect.cur.ui 0 — not needed, see the maintainer note in open_mono.mcfunction
 data remove storage ect.ui input
@@ -67,26 +67,34 @@ data modify storage ect.ui input.next_crosstags set value '$(crosstags)'
 
 # ── String concatenation, then show the dialog ───────────────────────────────────────────────────
 
-execute if data storage ect.ui input{cur_toplayer:1} run data merge storage ect.ui {input:{cur_toplayer:'{label:"§b玩家：§a可被看",width:140,action:{type:"run_command",command:"/trigger ect.settings.trigger set 1"}}'}}
-execute if data storage ect.ui input{cur_toplayer:0} run data merge storage ect.ui {input:{cur_toplayer:'{label:"§b玩家：§c不可被看",width:140,action:{type:"run_command",command:"/trigger ect.settings.trigger set 2"}}'}}
-execute if data storage ect.ui input{cur_toitems:1} run data merge storage ect.ui {input:{cur_toitems:'{label:"§b掉落物：§a可被看",width:140,action:{type:"run_command",command:"/trigger ect.settings.trigger set 3"}}'}}
-execute if data storage ect.ui input{cur_toitems:0} run data merge storage ect.ui {input:{cur_toitems:'{label:"§b掉落物：§c不可被看",width:140,action:{type:"run_command",command:"/trigger ect.settings.trigger set 4"}}'}}
-execute if data storage ect.ui input{cur_tomobs:1} run data merge storage ect.ui {input:{cur_tomobs:'{label:"§b怪物：§a可被看",width:140,action:{type:"run_command",command:"/trigger ect.settings.trigger set 5"}}'}}
-execute if data storage ect.ui input{cur_tomobs:0} run data merge storage ect.ui {input:{cur_tomobs:'{label:"§b怪物：§c不可被看",width:140,action:{type:"run_command",command:"/trigger ect.settings.trigger set 6"}}'}}
-execute if data storage ect.ui input{cur_tononmobs:1} run data merge storage ect.ui {input:{cur_tononmobs:'{label:"§b其他实体：§a可被看",width:140,action:{type:"run_command",command:"/trigger ect.settings.trigger set 7"}}'}}
-execute if data storage ect.ui input{cur_tononmobs:0} run data merge storage ect.ui {input:{cur_tononmobs:'{label:"§b其他实体：§c不可被看",width:140,action:{type:"run_command",command:"/trigger ect.settings.trigger set 8"}}'}}
+# ── i18n: pull the display strings (subtree layout: lang/zh.mcfunction) ────
+# One merge per subtree; everything language-specific in the dialog comes from
+# ect.lang cur.*, so no open_*/dialog file ever tests the language. The switch
+# fragments below come from cur.entity.<key>_<on|off>; the EN labels are kept
+# deliberately short for the two-column layout (see lang/en.mcfunction).
+data modify storage ect.ui input merge from storage ect.lang cur.common
+data modify storage ect.ui input merge from storage ect.lang cur.entity
 
-execute if data storage ect.ui input{cur_playerto:1} run data merge storage ect.ui {input:{cur_playerto:'{label:"§5玩家：§a可注视",width:140,action:{type:"run_command",command:"/trigger ect.settings.trigger set 9"}}'}}
-execute if data storage ect.ui input{cur_playerto:0} run data merge storage ect.ui {input:{cur_playerto:'{label:"§5玩家：§c不可注视",width:140,action:{type:"run_command",command:"/trigger ect.settings.trigger set 10"}}'}}
-execute if data storage ect.ui input{cur_itemsto:1} run data merge storage ect.ui {input:{cur_itemsto:'{label:"§5掉落物：§a可注视",width:140,action:{type:"run_command",command:"/trigger ect.settings.trigger set 11"}}'}}
-execute if data storage ect.ui input{cur_itemsto:0} run data merge storage ect.ui {input:{cur_itemsto:'{label:"§5掉落物：§c不可注视",width:140,action:{type:"run_command",command:"/trigger ect.settings.trigger set 12"}}'}}
-execute if data storage ect.ui input{cur_mobsto:1} run data merge storage ect.ui {input:{cur_mobsto:'{label:"§5怪物：§a可注视",width:140,action:{type:"run_command",command:"/trigger ect.settings.trigger set 13"}}'}}
-execute if data storage ect.ui input{cur_mobsto:0} run data merge storage ect.ui {input:{cur_mobsto:'{label:"§5怪物：§c不可注视",width:140,action:{type:"run_command",command:"/trigger ect.settings.trigger set 14"}}'}}
-execute if data storage ect.ui input{cur_nonmobsto:1} run data merge storage ect.ui {input:{cur_nonmobsto:'{label:"§5其他实体：§a可注视",width:140,action:{type:"run_command",command:"/trigger ect.settings.trigger set 15"}}'}}
-execute if data storage ect.ui input{cur_nonmobsto:0} run data merge storage ect.ui {input:{cur_nonmobsto:'{label:"§5其他实体：§c不可注视",width:140,action:{type:"run_command",command:"/trigger ect.settings.trigger set 16"}}'}}
+execute if data storage ect.ui input{cur_toplayer:1} run data modify storage ect.ui input.cur_toplayer set from storage ect.lang cur.entity.toplayer_on
+execute if data storage ect.ui input{cur_toplayer:0} run data modify storage ect.ui input.cur_toplayer set from storage ect.lang cur.entity.toplayer_off
+execute if data storage ect.ui input{cur_toitems:1} run data modify storage ect.ui input.cur_toitems set from storage ect.lang cur.entity.toitems_on
+execute if data storage ect.ui input{cur_toitems:0} run data modify storage ect.ui input.cur_toitems set from storage ect.lang cur.entity.toitems_off
+execute if data storage ect.ui input{cur_tomobs:1} run data modify storage ect.ui input.cur_tomobs set from storage ect.lang cur.entity.tomobs_on
+execute if data storage ect.ui input{cur_tomobs:0} run data modify storage ect.ui input.cur_tomobs set from storage ect.lang cur.entity.tomobs_off
+execute if data storage ect.ui input{cur_tononmobs:1} run data modify storage ect.ui input.cur_tononmobs set from storage ect.lang cur.entity.tononmobs_on
+execute if data storage ect.ui input{cur_tononmobs:0} run data modify storage ect.ui input.cur_tononmobs set from storage ect.lang cur.entity.tononmobs_off
 
-execute if data storage ect.ui input{cur_shield:1} run data merge storage ect.ui {input:{cur_shield:'{label:"举盾者：§c阻挡视线",width:140,action:{type:"run_command",command:"/trigger ect.settings.trigger set 19"}}'}}
-execute if data storage ect.ui input{cur_shield:0} run data merge storage ect.ui {input:{cur_shield:'{label:"举盾者：§a不阻挡视线",width:140,action:{type:"run_command",command:"/trigger ect.settings.trigger set 20"}}'}}
+execute if data storage ect.ui input{cur_playerto:1} run data modify storage ect.ui input.cur_playerto set from storage ect.lang cur.entity.playerto_on
+execute if data storage ect.ui input{cur_playerto:0} run data modify storage ect.ui input.cur_playerto set from storage ect.lang cur.entity.playerto_off
+execute if data storage ect.ui input{cur_itemsto:1} run data modify storage ect.ui input.cur_itemsto set from storage ect.lang cur.entity.itemsto_on
+execute if data storage ect.ui input{cur_itemsto:0} run data modify storage ect.ui input.cur_itemsto set from storage ect.lang cur.entity.itemsto_off
+execute if data storage ect.ui input{cur_mobsto:1} run data modify storage ect.ui input.cur_mobsto set from storage ect.lang cur.entity.mobsto_on
+execute if data storage ect.ui input{cur_mobsto:0} run data modify storage ect.ui input.cur_mobsto set from storage ect.lang cur.entity.mobsto_off
+execute if data storage ect.ui input{cur_nonmobsto:1} run data modify storage ect.ui input.cur_nonmobsto set from storage ect.lang cur.entity.nonmobsto_on
+execute if data storage ect.ui input{cur_nonmobsto:0} run data modify storage ect.ui input.cur_nonmobsto set from storage ect.lang cur.entity.nonmobsto_off
+
+execute if data storage ect.ui input{cur_shield:1} run data modify storage ect.ui input.cur_shield set from storage ect.lang cur.entity.shield_on
+execute if data storage ect.ui input{cur_shield:0} run data modify storage ect.ui input.cur_shield set from storage ect.lang cur.entity.shield_off
 
 
 function .eyecontact:dialogs/entity_settings with storage ect.ui input

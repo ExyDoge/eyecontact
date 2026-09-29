@@ -51,15 +51,22 @@
 #   columns:1    one button per row
 #   width        button width (default 150, 140 here)
 #   inputs       global max distance only
-#   actions      apply-distance(应用距离) -> 3 sub-menus -> start/pause -> reset
-#   exit_action  footer close(关闭), matching each sub-menu's back(返回)
+#   actions      apply-distance -> 3 sub-menus -> start/pause -> language
+#                (语言 / Language, state code 7 -> lang/toggle) -> reset
+#   exit_action  footer close, matching each sub-menu's back
 #   pause:false + after_action:"none" keeps the menu open after an action
 #   Input controls cannot have differing gaps between them.
 #
-# ── Text style ─────────────────────────────────────────────────────
-#   Use the literal § rather than \u00a7 so preview tools such as misode
-#   recognise it. To preview: inline the first macro layer (replace
-#   $(cur_*) with numbers) and keep the second-layer $(max_distance).
+# ── Text: no literals here any more (i18n) ─────────────────────────
+#   Every title/body/label is a $(t_*) variable, merged into ect.ui input by
+#   open.mcfunction from ect.lang cur.* (lang/zh + lang/en; the string rules
+#   live in lang/zh.mcfunction's header). The language button's bilingual
+#   label marks the ACTIVE language in §f and the other in §8, so it doubles
+#   as an indicator.
+#   Use the literal § rather than \u00a7 inside those tables so preview tools
+#   such as misode recognise it. To preview this dialog: inline the lang
+#   subtree over the $(t_*), replace $(cur_*) with numbers, and keep the
+#   second-layer $(max_distance).
 # ═══════════════════════════════════════════════════════════════════════════
 
-$dialog show @s {type:"minecraft:multi_action",columns:1,pause:false,after_action:"none",title:"§a§lEyeContact §r§7§l总设置",next_key:"$(next_key)",body:[{type:"minecraft:plain_message",contents:"§7看一眼就爆炸。\n§8提示：滑块的值不会实时生效，改完后请点下方「应用距离」。"}],inputs:[{type:"minecraft:number_range",key:"max_distance",label:"§f全局最大视线距离",start:1.0,end:32.0,step:1.0,initial:$(cur_global_max_distance)}],actions:[{label:"§f应用距离",width:140,action:{type:"dynamic/run_command",template:"/trigger ect.distance.trigger set $(next_key)"}},{label:"§b单次注视设置",width:140,action:{type:"run_command",command:"/trigger ect.ui.trigger set 2"}},{label:"§b对视设置",width:140,action:{type:"run_command",command:"/trigger ect.ui.trigger set 3"}},{label:"§b实体类型设置",width:140,action:{type:"run_command",command:"/trigger ect.ui.trigger set 4"}},{label:"$(btn_label)",width:140,action:{type:"run_command",command:"/trigger ect.ui.trigger set 1"}},{label:"§c重置为默认",width:140,action:{type:"run_command",command:"/function .eyecontact:reset"}}],exit_action:{label:"§7关闭",width:170,action:{type:"run_command",command:"/trigger ect.ui.trigger set 6"}}}
+$dialog show @s {type:"minecraft:multi_action",columns:1,pause:false,after_action:"none",title:"$(t_title)",next_key:"$(next_key)",body:[{type:"minecraft:plain_message",contents:"$(t_body)"}],inputs:[{type:"minecraft:number_range",key:"max_distance",label:"$(t_lbl_distance)",start:1.0,end:32.0,step:1.0,initial:$(cur_global_max_distance)}],actions:[{label:"$(t_apply_distance)",width:140,action:{type:"dynamic/run_command",template:"/trigger ect.distance.trigger set $(next_key)"}},{label:"$(t_mono)",width:140,action:{type:"run_command",command:"/trigger ect.ui.trigger set 2"}},{label:"$(t_contact)",width:140,action:{type:"run_command",command:"/trigger ect.ui.trigger set 3"}},{label:"$(t_entity)",width:140,action:{type:"run_command",command:"/trigger ect.ui.trigger set 4"}},{label:"$(btn_label)",width:140,action:{type:"run_command",command:"/trigger ect.ui.trigger set 1"}},{label:"$(t_lang_btn)",width:140,action:{type:"run_command",command:"/trigger ect.ui.trigger set 7"}},{label:"$(t_reset)",width:140,action:{type:"run_command",command:"/function .eyecontact:reset"}}],exit_action:{label:"$(t_close)",width:170,action:{type:"run_command",command:"/trigger ect.ui.trigger set 6"}}}

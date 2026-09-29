@@ -15,9 +15,9 @@ scoreboard objectives add ect.timer.trigger trigger
 # giving every dialog its own trigger.
 #   ect.ui.trigger  dialog ACTION state code (a press resets it to 0):
 #                     1=start/pause 2=open mono 3=open contact 4=open entity
-#                     5=back to main settings 6=close
-#                     ⚠ No 7/8/9: a sub-menu's Apply REUSES the code that
-#                     opened it (2/3/4) — same dialog, just reopened.
+#                     5=back to main settings 6=close 7=toggle language
+#                     (8/9 unused: a sub-menu's Apply REUSES the code that
+#                     opened it (2/3/4) — same dialog, just reopened.)
 #   ect.cur.ui      which layer is currently open (dummy, persists):
 #                     0=not in a sub-menu (main menu / closed)
 #                     1=mono settings  2=contact settings  3=entity settings
@@ -84,8 +84,14 @@ execute unless data storage ect.settings init run data merge storage ect.setting
         max_distance:32\
     },\
     init:1,\
-    global_max_distance:32\
+    global_max_distance:32,\
+    lang:"zh"\
     }
+
+# Worlds configured before the i18n layer existed have init:1 already and never
+# re-run the merge above, so seed the language field on its own (reset, which
+# removes init, intentionally resets the language to this default too).
+execute unless data storage ect.settings lang run data modify storage ect.settings lang set value "zh"
 
 data merge storage ect.settings {start:false}
 
@@ -99,8 +105,20 @@ scoreboard players enable @a ect.timer.trigger
 scoreboard players enable @a ect.distance.trigger
 scoreboard players enable @a ect.ui.trigger
 
+# ── i18n string tables ────────────────────────────────────────────────────────────
+# zh/en are rewritten on EVERY load, so wording edits in lang/zh & lang/en
+# propagate on /reload; select then copies the configured language into
+# ect.lang.cur. ⚠ Must run before the load message below: its tellraw reads
+# ect.lang.cur. Layout and splice rules: lang/zh.mcfunction header.
+function .eyecontact:lang/zh
+function .eyecontact:lang/en
+function .eyecontact:lang/select
+
 # ── Load message ────────────────────────────────────────────────────────────────
 # Only one entry point is kept (open the settings UI): start/pause now lives inside
 # that dialog, so the separate clickable text is no longer needed.
-tellraw @a "\u00a7a[ECT]已重新加载！"
-tellraw @a [{text:"§a§n点击此处§r§7打开设置界面",click_event:{action:"run_command",command:"/function .eyecontact:dialogs/open"}}]
+# Both lines read the string table (ect.lang cur.*) and store full text
+# components, hence interpret:true (without it a string renders with NBT
+# quotes around it).
+tellraw @a {nbt:"cur.load.reloaded",storage:"ect.lang",interpret:true}
+tellraw @a {nbt:"cur.load.open_hint",storage:"ect.lang",interpret:true}

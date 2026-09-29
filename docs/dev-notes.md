@@ -131,6 +131,34 @@ function .eyecontact:x with storage ect.ui input.count
 
 > 一句话：**宏的传入层必须是复合标签**，这样才能用里面的键值对做事。
 
+### 2.8 宏引用只认顶层键：没有点路径
+
+宏行里的 `$(KEY)` 只能引用参数表**顶层**的键，键名字符限定 `a-z A-Z 0-9 _`——
+`$(contact.max_distance)` 这种写法**不存在**，宏也没有「沿路径嵌套取值」的语法。
+（来源：https://minecraft.wiki/w/Function_(Java_Edition)#Macros ；Bookshelf 全库也只用顶层键，可作旁证。）
+
+所以「一个函数要同时用两个 compound 里的值」只有一个干净解法：
+**为另一个来源新建一个一行宏函数**，用 `with storage` 指向那个 compound。
+实体链路的 `entity/back_ray` 就是这么来的：rfront/rreverse 的参数表是 mono
+compound（阈值检查要 `$(timer)`），而第二层射线的范围必须读 `contact.max_distance`，
+于是把第二层射线拆进 back_ray，单独 `with storage ect.settings contact`。
+
+> 连带的架构事实：`apply_distance` 写入的三个距离里，`mono.max_distance` 现在
+> **没有任何消费者**（第一层射线读 `global_max_distance`，第二层读
+> `contact.max_distance`）；保留写入是为了将来给第一层做分模式限距，否则可删。
+
+### 2.9 `@n` 不排除执行者自己
+
+`@n` 就是 `@e[sort=nearest,limit=1]`，**完全可以选中 `@s` 自己**——选择器没有任何
+「排除执行者」的隐含规则。因此 `@n[tag=ectgo,distance=0..0]` 在注视者的执行位置上
+找到的是注视者自己（注视者必然有 ectgo：只有带 ectgo 的实体才会跑 `entity/to`），
+而不是当初注释里想象的被看者。
+
+> crosstags 守卫第一版就死在这上面：头注声称「注视者无 ectgo、二者互斥、
+> `@n` 会排除执行者」，三条全不成立，守卫实际拿到的是「自己 vs 自己」。
+> 要在同一条命令里同时指代两个实体，可靠的做法是给其中一方打**临时标签**
+> （现在由 `entity/back_ray` 用 `ectwatched` 括号完成）。
+
 ---
 
 ## 三、`/dialog` 的硬性约束
@@ -322,6 +350,7 @@ trigger 是瞬时的、会被清零，不可作为「我在第几层」的状态
 | 用 boolean 承载编号后又弃用 | 每次都要按「应用」，交互太长 | 用户裁定：boolean 的 `on_true`/`on_false` 可直接承载编号，更紧凑 |
 | 给实体页写「奇数/偶数除 2 取整」的换算 | 算错，能对表才对 | 编号映射宁可笨拙地写全，也要一眼可对 |
 | 把 mono 的 crosstags 当成有效接口 | 实际已约定失效 | 约定要写进注释，不然下一个人（包括自己）会再读一遍 |
+| crosstags 守卫写成 `unless @s unless @n` | 四行合起来要求一对实体覆盖全部四个类别，不可能满足；crosstags=0 等于关掉所有对视 | 「同类才放行」要写成 `if @s[C] unless @n[C]`（注视者是 C 而对方不是才掐断）；复合条件逐行验一遍真值表 |
 
 ---
 

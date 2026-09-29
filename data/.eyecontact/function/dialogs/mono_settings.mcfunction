@@ -61,14 +61,14 @@
 # ═══════════════════════════════════════════════════════════════════════════
 
 $dialog show @s {type:"minecraft:multi_action",columns:1,pause:false,after_action:"none",\
-title:"§b§l单次注视设置",\
+title:"$(t_title)",\
 \
-body:[{type:"minecraft:plain_message",contents:"§7看向别的实体并持续一定时间即触发惩罚。\n\n§8注视时长单位：秒(s)\n§8几项都不会随直接改变数值而实时生效，改完请点各自下方的「应用」按钮。"}],\
+body:[{type:"minecraft:plain_message",contents:"$(t_body)"}],\
 inputs:[$(cur_punish),\
-{type:"minecraft:number_range",key:"timer",label:"§f注视时长阈值",start:0.0,end:6.0,step:1.0,initial:$(cur_timer)},\
-{type:"minecraft:boolean",key:"reverse",label:"§f是否反向作用（若勾选，则注视者受惩罚）",initial:$(cur_reverse),on_false:'17',on_true:'18'}],\
+{type:"minecraft:number_range",key:"timer",label:"$(t_lbl_timer)",start:0.0,end:6.0,step:1.0,initial:$(cur_timer)},\
+{type:"minecraft:boolean",key:"reverse",label:"$(t_lbl_reverse)",initial:$(cur_reverse),on_false:'17',on_true:'18'}],\
 actions:[\
-{label:"§a应用惩罚种类",width:140,action:{type:"dynamic/run_command",template:"/trigger ect.settings.trigger set $(next_punish)"}},{label:"§a应用注视时长",width:140,action:{type:"dynamic/run_command",template:"/trigger ect.timer.trigger set $(next_timer)"}},\
-{label:"§a应用作用对象",width:140,action:{type:"dynamic/run_command",template:"/trigger ect.settings.trigger set $(next_reverse)"}}],\
-exit_action:{label:"§7返回",width:170,action:{type:"run_command",command:"/trigger ect.ui.trigger set 5"}}}
+{label:"$(t_apply_punish)",width:140,action:{type:"dynamic/run_command",template:"/trigger ect.settings.trigger set $(next_punish)"}},{label:"$(t_apply_timer)",width:140,action:{type:"dynamic/run_command",template:"/trigger ect.timer.trigger set $(next_timer)"}},\
+{label:"$(t_apply_reverse)",width:140,action:{type:"dynamic/run_command",template:"/trigger ect.settings.trigger set $(next_reverse)"}}],\
+exit_action:{label:"$(t_back)",width:170,action:{type:"run_command",command:"/trigger ect.ui.trigger set 5"}}}
 
